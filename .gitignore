@@ -1,0 +1,18 @@
+# 构建产物
+build/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+
+# 编译文件
+*.o
+*.obj
+*.elf
+*.d
+*.bin
+*.hex
+
+# 编辑器文件
+.vscode/
+.idea/
+.DS_Store
