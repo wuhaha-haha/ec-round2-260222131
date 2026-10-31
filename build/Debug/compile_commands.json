@@ -1,0 +1,140 @@
+[
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\main.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\main.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/main.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/main.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\gpio.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\gpio.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/gpio.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/gpio.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\usart.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\usart.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/usart.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/usart.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\stm32f1xx_it.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\stm32f1xx_it.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/stm32f1xx_it.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/stm32f1xx_it.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\stm32f1xx_hal_msp.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\stm32f1xx_hal_msp.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/stm32f1xx_hal_msp.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/stm32f1xx_hal_msp.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_gpio_ex.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_gpio_ex.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio_ex.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio_ex.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_tim.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_tim.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_tim.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_tim.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_tim_ex.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_tim_ex.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_tim_ex.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_tim_ex.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_uart.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_uart.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_uart.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_uart.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_rcc.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_rcc.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rcc.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rcc.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_rcc_ex.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_rcc_ex.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rcc_ex.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_rcc_ex.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_gpio.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_gpio.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_gpio.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_dma.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_dma.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_dma.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_dma.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_cortex.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_cortex.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_cortex.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_cortex.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_pwr.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_pwr.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_pwr.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_pwr.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_flash.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_flash.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_flash_ex.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_flash_ex.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash_ex.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash_ex.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_exti.c.obj -c D:\\robot_arm\\robot_arm\\Drivers\\STM32F1xx_HAL_Driver\\Src\\stm32f1xx_hal_exti.c",
+  "file": "D:/robot_arm/robot_arm/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_exti.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_exti.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\system_stm32f1xx.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\system_stm32f1xx.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/system_stm32f1xx.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/system_stm32f1xx.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\sysmem.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\sysmem.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/sysmem.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/sysmem.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -std=gnu11 -o CMakeFiles\\robot_arm.dir\\Core\\Src\\syscalls.c.obj -c D:\\robot_arm\\robot_arm\\Core\\Src\\syscalls.c",
+  "file": "D:/robot_arm/robot_arm/Core/Src/syscalls.c",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/Core/Src/syscalls.c.obj"
+},
+{
+  "directory": "D:/robot_arm/robot_arm/build/Debug",
+  "command": "\"C:\\Program Files (x86)\\Arm GNU Toolchain arm-none-eabi\\14.2 rel1\\bin\\arm-none-eabi-gcc.exe\" -DDEBUG -DSTM32F103xB -DUSE_HAL_DRIVER -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Core/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Device/ST/STM32F1xx/Include -ID:/robot_arm/robot_arm/cmake/stm32cubemx/../../Drivers/CMSIS/Include  -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -mcpu=cortex-m3  -Wall -Wextra -Wpedantic -fdata-sections -ffunction-sections -O0 -g3 -x assembler-with-cpp -MMD -MP -o CMakeFiles\\robot_arm.dir\\startup_stm32f103xb.s.obj -c D:\\robot_arm\\robot_arm\\startup_stm32f103xb.s",
+  "file": "D:/robot_arm/robot_arm/startup_stm32f103xb.s",
+  "output": "D:/robot_arm/robot_arm/build/Debug/CMakeFiles/robot_arm.dir/startup_stm32f103xb.s.obj"
+}
+]
