@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
@@ -88,8 +89,9 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_USART1_UART_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-
+   HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -99,12 +101,23 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    HAL_GPIO_TogglePin(GPIOA,GPIO_PIN_0);
-    HAL_Delay(500);
-  }
+    static int pulse =800;
+    static int dir=1;
+    static uint32_t time =0;
+    if(HAL_GetTick()-time>20)
+    {
+      time=HAL_GetTick();
+      __HAL_TIM_SET_COMPARE(&htim2,TIM_CHANNEL_1,pulse);
+      pulse+=(dir*10);
+      if(pulse>=2000)
+      dir=-1;
+      if(pulse<=800)
+      dir=1;
+    }
+    
   /* USER CODE END 3 */
+  }
 }
-
 /**
   * @brief System Clock Configuration
   * @retval None
