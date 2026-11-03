@@ -101,18 +101,37 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    static int pulse =800;
-    static int dir=1;
-    static uint32_t time =0;
-    if(HAL_GetTick()-time>20)
-    {
-      time=HAL_GetTick();
-      __HAL_TIM_SET_COMPARE(&htim2,TIM_CHANNEL_1,pulse);
-      pulse+=(dir*10);
-      if(pulse>=2000)
-      dir=-1;
-      if(pulse<=800)
-      dir=1;
+    static int current_p=1500;
+    static int target_p=1500;
+    static uint32_t lt=0;
+    uint32_t move_t=20;
+    static uint8_t key=0;
+    if(HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_0)==GPIO_PIN_RESET){
+      if(key==0){
+        key=1;
+        if(target_p==600){
+          target_p=2400;
+        }else{
+          target_p=600;
+        }
+      }
+    }else{
+      key=0;
+    }
+    if(HAL_GetTick()-lt>=move_t){
+      lt=HAL_GetTick();
+    }
+    if(current_p!=target_p){
+      if(target_p>current_p){
+      current_p+=10;
+      if(target_p<current_p)
+        current_p=target_p;
+      }else if(target_p<current_p){
+        current_p-=10;
+        if(target_p>current_p)
+          current_p=target_p;
+      }
+      __HAL_TIM_SET_COMPARE(&htim2,TIM_CHANNEL_1,current_p);
     }
     
   /* USER CODE END 3 */
