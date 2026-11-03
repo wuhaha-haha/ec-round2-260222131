@@ -56,7 +56,11 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+#include <stdio.h>
+int __io_putchar(int ch) {
+    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 0xFFFF);
+    return ch;
+}
 /* USER CODE END 0 */
 
 /**
@@ -92,6 +96,19 @@ int main(void)
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
    HAL_TIM_PWM_Start(&htim2,TIM_CHANNEL_1);
+   printf("\r\n--- System Boot ---\r\n");
+printf("Project: robot_arm\r\n");
+printf("Clock: %lu Hz\r\n", HAL_RCC_GetSysClockFreq());
+
+// 检查复位原因
+if (__HAL_RCC_GET_FLAG(RCC_FLAG_PORRST)) {
+    printf("Reset Reason: Power-On Reset\r\n");
+} else if (__HAL_RCC_GET_FLAG(RCC_FLAG_PINRST)) {
+    printf("Reset Reason: External Pin Reset\r\n");
+} else {
+    printf("Reset Reason: Other\r\n");
+}
+__HAL_RCC_CLEAR_RESET_FLAGS(); // 清除标志位
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -101,38 +118,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    static int current_p=1500;
-    static int target_p=1500;
-    static uint32_t lt=0;
-    uint32_t move_t=20;
-    static uint8_t key=0;
-    if(HAL_GPIO_ReadPin(GPIOB,GPIO_PIN_0)==GPIO_PIN_RESET){
-      if(key==0){
-        key=1;
-        if(target_p==600){
-          target_p=2400;
-        }else{
-          target_p=600;
-        }
-      }
-    }else{
-      key=0;
-    }
-    if(HAL_GetTick()-lt>=move_t){
-      lt=HAL_GetTick();
-    }
-    if(current_p!=target_p){
-      if(target_p>current_p){
-      current_p+=10;
-      if(target_p<current_p)
-        current_p=target_p;
-      }else if(target_p<current_p){
-        current_p-=10;
-        if(target_p>current_p)
-          current_p=target_p;
-      }
-      __HAL_TIM_SET_COMPARE(&htim2,TIM_CHANNEL_1,current_p);
-    }
+    
     
   /* USER CODE END 3 */
   }
