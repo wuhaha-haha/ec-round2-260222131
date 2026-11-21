@@ -221,10 +221,22 @@ void USART1_IRQHandler(void)
     HAL_UART_IRQHandler(&huart1);
 }
 
+/* 最原始的阻塞发送：只在开机自检和调试打印时用，
+ * 不依赖队列、不依赖 HAL 状态机、不依赖主循环，能把"代码问题"和"接线/烧录问题"分开。 */
+static void uart_putc_blocking(char c)
+{
+    while ((USART1->SR & USART_SR_TXE) == 0u) { }
+    USART1->DR = (uint16_t)c;
+}
+
+static void uart_puts_blocking(const char *s)
+{
+    while (*s != '\0') uart_putc_blocking(*s++);
+}
+
 static void uart_drain(void)
 {
-    /* 直接轮询 TXE 写数据寄存器：不依赖 HAL 的 gState 状态机，
-     * 也就不会因为"接收中断把状态占了"而一字节都发不出去。
+    /* 协议帧走队列，这里只负责把队列推出去；调试文本已由 uart_putc_blocking 直发。
      * 一有 TXE 就写一个字节，写满就退出，不阻塞控制节拍。 */
     uint16_t n = tx_ring_count(&g_utx);
     while (n-- > 0u && (USART1->SR & USART_SR_TXE) != 0u) {
@@ -268,6 +280,10 @@ void bsp_init(void)
     HAL_NVIC_EnableIRQ(USART1_IRQn);
     (void)HAL_UART_Receive_IT(&huart1, &g_uart_rx_byte, 1u);
 
+    /* 开机第一行，直写串口。看到这一行 = 代码在跑 + USART1 通 + 端口对；
+     * 看不到就说明问题在烧录/接线/端口，跟后面的业务代码无关。 */
+    uart_puts_blocking("\r\n[uart] direct ok, 115200 8N1\r\n");
+
     /* 节拍不用额外定时器：main 里 while(1) 每 1ms 调一次 ctrl_tick_1ms() 即可
      * （HAL 的 SysTick 就是那个 1ms 时基，不额外占用 TIM3，也不在中断里做 I2C）。 */
 }
@@ -285,10 +301,11 @@ bool bsp_key_pressed(void)
     return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_12) == GPIO_PIN_RESET;
 }
 
-/* 调试打印和协议帧共用同一个发送队列：既不阻塞控制节拍，也不会把帧切碎 */
+/* 调试打印直发（阻塞）。理由是：printf 只在开机和按键时出现，
+ * 让它在任何状态下都能出字，比"省这点时间"重要得多。 */
 void bsp_debug_putc(char c)
 {
-    (void)tx_ring_push(&g_utx, (const uint8_t *)&c, 1u);
+    uart_putc_blocking(c);
 }
 
 void bsp_debug_printf(const char *fmt, ...)
@@ -299,7 +316,7 @@ void bsp_debug_printf(const char *fmt, ...)
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     if (n > 0) {
-        (void)tx_ring_push(&g_utx, (const uint8_t *)buf, (uint16_t)n);
+        for (int i = 0; i < n; i++) uart_putc_blocking(buf[i]);
     }
 }
 
