@@ -36,6 +36,9 @@ void bsp_usb_poll(void);
 /* USB 收到数据时由 CDC_Receive_FS 调用，喂给协议解析器。 */
 void bsp_usb_on_rx(const uint8_t *data, uint32_t len);
 
+/* 重新枚举（CDC_Init_FS）时调用：清掉发送队列残留 */
+void bsp_usb_reset(void);
+
 void bsp_led_set(bool on);
 bool bsp_key_pressed(void);
 

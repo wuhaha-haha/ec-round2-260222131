@@ -413,6 +413,17 @@ static void t_as5600(void)
 }
 
 /* --------------------------------------------- 360° 底座闭环（含舵机模型） */
+
+/* 被控对象模型：死区内不动；死区外转速与偏离 STOP 的脉宽成正比，满速 180°/s */
+static float sim_speed_dps(uint16_t pulse)
+{
+    int32_t u  = (int32_t)pulse - (int32_t)BASE_STOP_US;
+    int32_t au = (u >= 0) ? u : -u;
+    if (au <= (int32_t)BASE_DEAD_US) return 0.0f;
+    float frac = (float)(au - (int32_t)BASE_DEAD_US) /
+                 (float)(BASE_SPAN_US - BASE_DEAD_US);
+    return (u > 0 ? 1.0f : -1.0f) * frac * 180.0f;
+}
 static void t_base_sim(void)
 {
     base_ctrl_t c;
@@ -429,18 +440,10 @@ static void t_base_sim(void)
 
     for (int t = 0; t < 4000; t += (int)BASE_LOOP_MS) {
         int32_t err = as5600_wrap180(target - (int32_t)angle_dd);
-        uint16_t pulse = base_ctrl_step(&c, err, speed_dps * 10.0f, dt);
+        uint16_t pulse = base_ctrl_step(&c, err, speed_dps * 10.0f, 0.0f, dt);
 
         /* 舵机模型：死区内不动，死区外速度与偏离 STOP 成正比，满速 180°/s */
-        int32_t u = (int32_t)pulse - (int32_t)BASE_STOP_US;
-        int32_t au = (u >= 0) ? u : -u;
-        if (au <= (int32_t)BASE_DEAD_US) {
-            speed_dps = 0.0f;
-        } else {
-            float frac = (float)(au - (int32_t)BASE_DEAD_US) /
-                         (float)(BASE_SPAN_US - BASE_DEAD_US);
-            speed_dps = (u > 0 ? 1.0f : -1.0f) * frac * 180.0f;
-        }
+        speed_dps = sim_speed_dps(pulse);
         angle_dd += speed_dps * 10.0f * dt;
 
         if (angle_dd - (float)target > max_over) max_over = angle_dd - (float)target;
@@ -465,6 +468,26 @@ static void t_base_sim(void)
     base_ctrl_reset(&c, BASE_STOP_US);
     int32_t err = as5600_wrap180(100 - 3400);
     CHECK(err == 300);
+
+    /* 跟随测试：设定值以 30°/s 匀速走，带前馈后跟随误差应该压得很小
+     * （T2 要求各轴同时到位，底座靠这个前馈才不会拖后腿） */
+    {
+        float ang = 0.0f, sp = 0.0f, spd = 0.0f;
+        float max_err = 0.0f;
+        base_ctrl_reset(&c, BASE_STOP_US);
+
+        for (int t = 0; t < 2000; t += (int)BASE_LOOP_MS) {
+            sp += 300.0f * dt;                      /* 30°/s = 3.0 单位/ms */
+            int32_t e = as5600_wrap180((int32_t)sp - (int32_t)ang);
+            uint16_t pulse = base_ctrl_step(&c, e, spd * 10.0f, 300.0f, dt);
+            spd = sim_speed_dps(pulse);
+            ang += spd * 10.0f * dt;
+
+            if (t > 500 && fabsf((float)e) > max_err) max_err = fabsf((float)e);
+        }
+        printf("  底座跟随仿真：30°/s 匀速时最大跟随误差 %.2f°\n", max_err / 10.0f);
+        CHECK(max_err <= 60.0f);                    /* 6° 以内 */
+    }
 }
 
 int main(void)

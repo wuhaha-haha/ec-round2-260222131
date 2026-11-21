@@ -147,8 +147,9 @@ int main(void)
   uint32_t tick      = HAL_GetTick();
   uint32_t led_tick  = tick;
   uint8_t  led_steady = 0;      /* 0 = 1Hz 闪，1 = 常亮 */
-  uint8_t  key_cnt   = 0;
   bool     key_last  = false;
+  bool     key_long  = false;
+  uint32_t key_start = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -169,20 +170,37 @@ int main(void)
     /* 把状态帧推给 USB（非阻塞，满了丢最旧） */
     bsp_usb_poll();
 
-    /* 按键：连续 20 次读到按下才算数，省得抖动误触发 */
-    bool key = (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET);
-    if (key) {
-        if (key_cnt < 20) key_cnt++;
-        if (key_cnt == 20 && !key_last) {
-            key_last   = true;
-            led_steady = !led_steady;
-            HAL_GPIO_WritePin(LED_PORT, LED_PIN,
-                              led_steady ? GPIO_PIN_RESET : GPIO_PIN_SET);
-            printf("LED mode: %s\r\n", led_steady ? "steady" : "blink");
+    /* 按键：短按切 LED 闪/常亮（T0 要求）；长按 1.2s 切状态（T6 要求按键切换）
+     *   MANUAL <-> AUTO，故障态下长按 = 清除故障（只认显式复位） */
+    {
+        bool key = (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET);
+
+        if (key && !key_last) {
+            key_last  = true;
+            key_long  = false;
+            key_start = now;
+        } else if (key && key_last && !key_long &&
+                   (uint32_t)(now - key_start) >= 1200u) {
+            key_long = true;
+            if (ctrl_state() == CTRL_FAULT) {
+                ctrl_cmd_mode(MODE_CLEAR);
+                printf("mode: clear fault -> manual\r\n");
+            } else if (ctrl_state() == CTRL_AUTO) {
+                ctrl_cmd_mode(MODE_MANUAL);
+                printf("mode: manual\r\n");
+            } else {
+                ctrl_cmd_mode(MODE_AUTO);
+                printf("mode: auto\r\n");
+            }
+        } else if (!key && key_last) {
+            key_last = false;
+            if (!key_long && (uint32_t)(now - key_start) >= 30u) {   /* 短按，30ms 防抖 */
+                led_steady = !led_steady;
+                HAL_GPIO_WritePin(LED_PORT, LED_PIN,
+                                  led_steady ? GPIO_PIN_RESET : GPIO_PIN_SET);
+                printf("LED mode: %s\r\n", led_steady ? "steady" : "blink");
+            }
         }
-    } else {
-        key_cnt  = 0;
-        key_last = false;
     }
 
     /* LED：1Hz 闪（500ms 翻转一次），常亮模式下保持点亮 */

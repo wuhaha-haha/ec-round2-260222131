@@ -51,6 +51,7 @@ static as5600_t    s_enc;
 static base_ctrl_t s_base;
 static int32_t     s_base_angle;      /* 实测，0.1° */
 static int32_t     s_base_prev;
+static int32_t     s_base_sp_prev;    /* 上一拍设定值，用来算前馈速度 */
 static float       s_base_rate;       /* 实测角速度，0.1°/s */
 static uint16_t    s_base_us = BASE_STOP_US;
 static bool        s_base_settled;
@@ -86,7 +87,7 @@ static uint8_t build_status_bits(uint32_t now)
     if (s_state == CTRL_HOMING) st |= ST_HOMING;
     if (s_state == CTRL_FAULT)  st |= ST_FAULT;
     if (interp_running(&s_ip) || !s_base_settled) st |= ST_MOVING;
-    if (!s_sensor_ok || !s_enc_ok) st |= ST_I2C_FAIL;
+    if (!s_sensor_ok || (BASE_REQUIRE_ENCODER && !s_enc_ok)) st |= ST_I2C_FAIL;
     if ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
         (now - s_last_hb_ms > CMD_TIMEOUT_MS)) st |= ST_CMD_TIMEOUT;
     return st;
@@ -118,13 +119,25 @@ static void base_tick(uint32_t dt_ms)
         s_enc_ok   = false;
         s_enc_good = 0;
         if (s_enc_bad < 255u) s_enc_bad++;
+#if BASE_REQUIRE_ENCODER
         if (!s_estop && s_state != CTRL_FAULT &&
             (uint32_t)s_enc_bad * BASE_LOOP_MS >= BASE_SENSOR_FAULT_MS) {
             s_state          = CTRL_FAULT;               /* 位置反馈没了，底座必须停 */
             s_fault_from_enc = true;
             interp_freeze(&s_ip, s_cmd);
         }
+#else
+        /* 调试期没接 AS5600：底座只输出停转，不把整机拖进故障态 */
+        s_base_us      = BASE_STOP_US;
+        s_base_settled = true;
+        base_ctrl_reset(&s_base, BASE_STOP_US);
+        return;
+#endif
     }
+
+    int32_t sp = s_cmd[JOINT_BASE];
+    float   ff = (float)(sp - s_base_sp_prev) * (1000.0f / (float)dt_ms);
+    s_base_sp_prev = sp;
 
     if (s_state == CTRL_FAULT || s_estop) {
         s_base_us      = BASE_STOP_US;
@@ -133,13 +146,40 @@ static void base_tick(uint32_t dt_ms)
         return;
     }
 
-    int32_t err = as5600_wrap180((int32_t)s_cmd[JOINT_BASE] - s_base_angle);
+    int32_t err = as5600_wrap180(sp - s_base_angle);
     s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);
 
-    s_base_us = base_ctrl_step(&s_base, err, s_base_rate, (float)dt_ms / 1000.0f);
+    s_base_us = base_ctrl_step(&s_base, err, s_base_rate, ff, (float)dt_ms / 1000.0f);
 }
 
 /* ------------------------------------------------------------------ 对外接口 */
+
+void ctrl_cmd_mode(uint8_t m)
+{
+    if (m == MODE_CLEAR) {
+        if (s_state != CTRL_FAULT) return;
+        s_state          = CTRL_MANUAL;
+        s_estop          = false;
+        s_fault_from_i2c = false;
+        s_fault_from_enc = false;
+        s_i2c_failing    = false;
+        s_enc_bad        = 0;
+        s_ok_streak      = 0;
+        s_limit_hit      = false;
+        base_ctrl_reset(&s_base, BASE_STOP_US);
+        for (uint8_t i = 0; i < JOINT_COUNT; i++) s_tgt[i] = s_cmd[i];
+        return;
+    }
+
+    if (s_state == CTRL_FAULT) return;                     /* 故障态只认显式复位 */
+
+    switch (m) {
+    case MODE_MANUAL: s_state = CTRL_MANUAL; break;
+    case MODE_AUTO:   s_state = CTRL_AUTO;   break;
+    case MODE_HOMING: start_homing();        break;
+    default: break;
+    }
+}
 
 void ctrl_init(void)
 {
@@ -156,6 +196,7 @@ void ctrl_init(void)
     base_ctrl_init(&s_base);
     s_base_us      = BASE_STOP_US;
     s_base_settled = true;
+    s_base_sp_prev = g_joint[JOINT_BASE].zero;
     s_enc_ok       = false;
 
     s_state      = CTRL_MANUAL;
@@ -209,34 +250,10 @@ void ctrl_on_frame(const proto_msg_t *msg)
         break;
     }
 
-    case MSG_MODE: {
+    case MSG_MODE:
         if (msg->len < 1u) return;
-        uint8_t m = msg->payload[0];
-
-        if (m == MODE_CLEAR) {
-            if (s_state == CTRL_FAULT) {
-                s_state          = CTRL_MANUAL;
-                s_estop          = false;
-                s_fault_from_i2c = false;
-                s_fault_from_enc = false;
-                s_i2c_failing    = false;
-                s_enc_bad        = 0;
-                s_limit_hit      = false;
-                base_ctrl_reset(&s_base, BASE_STOP_US);
-                for (uint8_t i = 0; i < JOINT_COUNT; i++) s_tgt[i] = s_cmd[i];
-            }
-            return;
-        }
-        if (s_state == CTRL_FAULT) return;                 /* 故障态不许切模式 */
-
-        switch (m) {
-        case MODE_MANUAL: s_state = CTRL_MANUAL; break;
-        case MODE_AUTO:   s_state = CTRL_AUTO;   break;
-        case MODE_HOMING: start_homing();        break;
-        default: break;
-        }
+        ctrl_cmd_mode(msg->payload[0]);
         break;
-    }
 
     case MSG_ESTOP:
         if (msg->len >= 1u && msg->payload[0] == 1u) {

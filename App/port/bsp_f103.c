@@ -27,6 +27,7 @@
 extern TIM_HandleTypeDef  htim2;
 extern I2C_HandleTypeDef  hi2c1;
 extern UART_HandleTypeDef huart1;
+extern USBD_HandleTypeDef hUsbDeviceFS;
 
 /* ---------------------------------------------------------------- PWM */
 
@@ -151,6 +152,13 @@ static uint8_t       g_txbuf[64];
 static uint16_t      g_txlen;
 static uint16_t      g_txoff;
 
+void bsp_usb_reset(void)
+{
+    tx_ring_init(&g_tx);
+    g_txlen = 0;
+    g_txoff = 0;
+}
+
 int bsp_usb_send(const uint8_t *data, uint16_t len)
 {
     return tx_ring_push(&g_tx, data, len) ? 0 : -1;
@@ -158,6 +166,13 @@ int bsp_usb_send(const uint8_t *data, uint16_t len)
 
 void bsp_usb_poll(void)
 {
+    /* 拔掉/还没枚举：清掉残留直接返回。这一步是 T5a"拔插 1 秒内自动重连"的关键，
+     * 否则 CDC 的 TxState 会一直为 1，之后所有包都发不出去。 */
+    if (hUsbDeviceFS.dev_state != USBD_STATE_CONFIGURED) {
+        bsp_usb_reset();
+        return;
+    }
+
     /* 上一包还没发完，先别塞新的 */
     if (g_txoff < g_txlen) {
         if (CDC_Transmit_FS(&g_txbuf[g_txoff], (uint16_t)(g_txlen - g_txoff)) != USBD_OK) return;

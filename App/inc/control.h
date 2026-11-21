@@ -17,6 +17,9 @@ void ctrl_init(void);
 /* 协议层每收到一帧就调一次（可以在 USB 中断里调） */
 void ctrl_on_frame(const proto_msg_t *msg);
 
+/* 本地控制（按键）用：等价于收到一帧 0x21。故障态下只有 MODE_CLEAR 有效。 */
+void ctrl_cmd_mode(uint8_t mode);
+
 /* 1kHz 节拍：由 1ms 定时器中断调用，里面只做换算和写 CCR，不做阻塞 IO */
 void ctrl_tick_1ms(void);
 

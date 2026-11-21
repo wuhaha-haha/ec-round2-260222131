@@ -42,10 +42,12 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_KP             1.20f     /* µs / 0.1° */
 #define BASE_KI             0.90f     /* µs / (0.1°·s) */
 #define BASE_KD             0.015f    /* µs / (0.1°/s) */
+#define BASE_KFF            0.22f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
 #define BASE_SLEW_US_PER_S  40000.0f
 #define BASE_SETTLE_DD      15        /* 误差 ≤1.5° 且持续 100ms 算到位 */
 #define BASE_LOOP_MS        5u        /* 底座闭环 200Hz */
 #define BASE_SENSOR_FAULT_MS 300u     /* 编码器连续读失败多久进故障 */
+#define BASE_REQUIRE_ENCODER 1        /* 没接 AS5600 想先调其它三轴时，改成 0 */
 
 /* ---------------- 时间与频率 ---------------- */
 #define TIMEBASE_HZ        1000u   /* 控制节拍 1kHz，由 1ms 定时器驱动 */
