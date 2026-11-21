@@ -53,8 +53,8 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 
 /* ---------------- 时间与频率 ---------------- */
 #define TIMEBASE_HZ        1000u   /* 控制节拍 1kHz，由 1ms 定时器驱动 */
-#define STATUS_HZ          20u     /* 0x10 上报频率，任务书要求 20~50Hz；9600 波特率下 20Hz 才够用 */
-#define UART_BAUD          9600u   /* USART1(CH340) 波特率：上位机串口兜底默认开 9600，迁就它 */
+#define STATUS_HZ          40u     /* 0x10 上报频率，任务书要求 20~50Hz */
+#define UART_BAUD          115200u  /* USART1(CH340) 波特率，和 CubeMX 一致 */
 #define SENSOR_PERIOD_MS   20u     /* MPU6050 采样周期 */
 #define CMD_TIMEOUT_MS     3000u   /* 3s 没收到 0x20 / 心跳 -> 保持姿态并置 bit5 */
 #define I2C_FAULT_MS       1000u   /* MPU 连续失败 1s -> 停输出 + 置 bit4/bit2 */

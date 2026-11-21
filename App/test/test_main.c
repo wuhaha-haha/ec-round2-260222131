@@ -307,7 +307,7 @@ static void t_control(void)
     feed(f, n);
     stub_run_ms(700);                                        /* 300ms 请求会被限速拉长到 525ms */
     CHECK(g_pulses[SH] == servo_pulse(&g_joint[SH], 1200));
-    CHECK(count_status_frames() >= 10);                      /* 700ms / 50ms(20Hz) */
+    CHECK(count_status_frames() >= 20);                      /* 700ms / 25ms */
     CHECK((last_status_bits() & ST_FAULT) == 0);
 
     /* 越界目标必须钳位，不输出超程脉宽 */
