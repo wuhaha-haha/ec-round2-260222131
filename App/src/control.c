@@ -59,6 +59,7 @@ static bool        s_enc_ok;
 static uint8_t     s_enc_bad;
 static uint8_t     s_enc_good;
 static bool        s_fault_from_enc;
+static bool        s_enc_required;    /* 开机探测到 AS5600 才要求它必须工作 */
 static uint32_t    s_last_base_ms;
 static uint32_t    s_last_mpu_ms;
 
@@ -87,7 +88,7 @@ static uint8_t build_status_bits(uint32_t now)
     if (s_state == CTRL_HOMING) st |= ST_HOMING;
     if (s_state == CTRL_FAULT)  st |= ST_FAULT;
     if (interp_running(&s_ip) || !s_base_settled) st |= ST_MOVING;
-    if (!s_sensor_ok || (BASE_REQUIRE_ENCODER && !s_enc_ok)) st |= ST_I2C_FAIL;
+    if (!s_sensor_ok || (s_enc_required && !s_enc_ok)) st |= ST_I2C_FAIL;
     if ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
         (now - s_last_hb_ms > CMD_TIMEOUT_MS)) st |= ST_CMD_TIMEOUT;
     return st;
@@ -119,20 +120,19 @@ static void base_tick(uint32_t dt_ms)
         s_enc_ok   = false;
         s_enc_good = 0;
         if (s_enc_bad < 255u) s_enc_bad++;
-#if BASE_REQUIRE_ENCODER
+        if (!s_enc_required) {
+            /* 没装编码器：底座只输出停转，不把整机拖进故障，其它三轴照常调 */
+            s_base_us      = BASE_STOP_US;
+            s_base_settled = true;
+            base_ctrl_reset(&s_base, BASE_STOP_US);
+            return;
+        }
         if (!s_estop && s_state != CTRL_FAULT &&
             (uint32_t)s_enc_bad * BASE_LOOP_MS >= BASE_SENSOR_FAULT_MS) {
             s_state          = CTRL_FAULT;               /* 位置反馈没了，底座必须停 */
             s_fault_from_enc = true;
             interp_freeze(&s_ip, s_cmd);
         }
-#else
-        /* 调试期没接 AS5600：底座只输出停转，不把整机拖进故障态 */
-        s_base_us      = BASE_STOP_US;
-        s_base_settled = true;
-        base_ctrl_reset(&s_base, BASE_STOP_US);
-        return;
-#endif
     }
 
     int32_t sp = s_cmd[JOINT_BASE];
@@ -196,8 +196,37 @@ void ctrl_init(void)
     base_ctrl_init(&s_base);
     s_base_us      = BASE_STOP_US;
     s_base_settled = true;
-    s_base_sp_prev = g_joint[JOINT_BASE].zero;
     s_enc_ok       = false;
+    s_base_angle   = g_joint[JOINT_BASE].zero;
+    s_base_prev    = s_base_angle;
+    s_base_sp_prev = s_base_angle;
+
+#if BASE_ENCODER_AUTODETECT
+    {
+        uint16_t raw;
+        s_enc_required = bsp_as5600_read(&raw);
+        if (s_enc_required) {
+            /* 开机就拿到绝对角度：不用回零也知道底座在哪 */
+            s_base_angle = as5600_update(&s_enc, raw);
+            s_base_prev  = s_base_angle;
+            s_base_sp_prev = s_base_angle;
+            s_enc_ok     = true;
+        }
+    }
+#else
+    s_enc_required = true;
+#endif
+
+    /* 上板第一眼就能确认编码器通没通：接好线重新上电，串口会打这一行。
+     * 这里不用 %f —— 会把 newlib 的浮点 printf 拉进来，白白多占 3KB Flash。 */
+    {
+        int32_t a = s_base_angle;
+        const char *sign = (a < 0) ? "-" : "";
+        if (a < 0) a = -a;
+        bsp_debug_printf("as5600  : %s, angle=%s%ld.%ld deg\r\n",
+                         s_enc_required ? "present" : "absent (base will just stop)",
+                         sign, (long)(a / 10), (long)(a % 10));
+    }
 
     s_state      = CTRL_MANUAL;
     s_pitch      = 0;

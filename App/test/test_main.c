@@ -490,6 +490,33 @@ static void t_base_sim(void)
     }
 }
 
+/* ------------------------------------------- 没装编码器时也不能拖垮整机 */
+static void t_no_encoder(void)
+{
+    /* 1. 开机没探测到 AS5600：不进故障，底座只停转，上报照常 */
+    stub_reset();
+    g_enc_ok = false;
+    ctrl_init();
+    stub_run_ms(500);
+    CHECK(ctrl_state() == CTRL_MANUAL);
+    CHECK((last_status_bits() & ST_FAULT) == 0);
+    CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);
+    CHECK(last_status_qact(JOINT_BASE) == g_joint[JOINT_BASE].zero);   /* 上报指令值 */
+
+    /* 2. 装上编码器重新上电：自动切闭环，开始纠正 */
+    stub_reset();
+    g_enc_ok  = true;
+    g_enc_raw = 1024;                                                  /* 约 90° */
+    ctrl_init();
+    stub_run_ms(60);
+    CHECK(g_pulses[JOINT_BASE] != BASE_STOP_US);
+
+    /* 3. 之后编码器再掉线，就必须进故障了（探到了就得负责） */
+    g_enc_ok = false;
+    stub_run_ms(400);
+    CHECK(ctrl_state() == CTRL_FAULT);
+}
+
 int main(void)
 {
     printf("== CVIR 电控二轮 · 核心逻辑自测 ==\n");
@@ -502,6 +529,7 @@ int main(void)
     t_as5600();
     t_base_sim();
     t_control();
+    t_no_encoder();
 
     printf("\n检查项 %d 个，失败 %d 个 -> %s\n", g_check, g_fail, g_fail ? "不通过" : "全部通过");
     return g_fail ? 1 : 0;

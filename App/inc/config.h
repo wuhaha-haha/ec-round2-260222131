@@ -47,7 +47,9 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_SETTLE_DD      15        /* 误差 ≤1.5° 且持续 100ms 算到位 */
 #define BASE_LOOP_MS        5u        /* 底座闭环 200Hz */
 #define BASE_SENSOR_FAULT_MS 300u     /* 编码器连续读失败多久进故障 */
-#define BASE_REQUIRE_ENCODER 1        /* 没接 AS5600 想先调其它三轴时，改成 0 */
+/* 开机探测 AS5600：探到了就必须工作（掉了进故障）；没探到就退化成"底座只输出停转"，
+ * 不拖累其它三轴调试。周二装上编码器后重新上电即自动切闭环，无需改代码。 */
+#define BASE_ENCODER_AUTODETECT 1
 
 /* ---------------- 时间与频率 ---------------- */
 #define TIMEBASE_HZ        1000u   /* 控制节拍 1kHz，由 1ms 定时器驱动 */
