@@ -62,6 +62,7 @@ static bool        s_fault_from_enc;
 static bool        s_enc_required;    /* 开机探测到 AS5600 才要求它必须工作 */
 static bool        s_mpu_required;    /* 开机探测到 MPU6050 才要求它必须工作 */
 static uint32_t    s_last_base_ms;
+static uint32_t    s_last_tick_ms;
 static uint32_t    s_last_mpu_ms;
 
 static void apply_pwm(void)
@@ -253,6 +254,7 @@ void ctrl_init(void)
     s_last_hb_ms     = now;
     s_next_status_ms = now;
     s_last_base_ms   = now;
+    s_last_tick_ms   = now;
     s_last_mpu_ms    = now;
     start_homing();
 }
@@ -321,6 +323,13 @@ void ctrl_tick_1ms(void)
 {
     uint32_t now = bsp_millis();
 
+    /* 插补按真实经过时间推进：串口阻塞或 I2C 超时会拖慢主循环，
+     * 如果还按"每拍 1ms"算，动作会变慢、一顿一顿（就是"便秘"的根源）。 */
+    uint32_t step = now - s_last_tick_ms;
+    if (step == 0u) return;
+    if (step > 20u) step = 20u;          /* 卡太久就截断，别一下跳到目标 */
+    s_last_tick_ms = now;
+
     /* ---- 1. 底座：按实际经过的时间跑 200Hz，节拍抖动也不会把 dt 算错 ---- */
     uint32_t dt = now - s_last_base_ms;
     if (dt >= BASE_LOOP_MS) {
@@ -361,7 +370,7 @@ void ctrl_tick_1ms(void)
 
     /* ---- 3. 插补 + 限位 ---- */
     if (s_state != CTRL_FAULT && !s_estop) {
-        interp_step(&s_ip, 1u, s_cmd);
+        interp_step(&s_ip, step, s_cmd);
         for (uint8_t i = 0; i < JOINT_COUNT; i++) {
             if (g_joint[i].mode == JOINT_ANGULAR && servo_clamp(&g_joint[i], &s_cmd[i])) {
                 s_limit_hit = true;
