@@ -62,15 +62,15 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define SERVO_PULSE_MAX_US 2500u   /* SG90 实测常到 2400 就顶死，标定后按实测收窄 */
 
 /* ---------------- 引脚对照（在 CubeMX 里配，这里只写清楚） ----------------
- * PWM   底座 PA0 / TIM2_CH1，肩 PA1 / CH2，肘 PA2 / CH3，夹爪 PA3 / CH4
+ * PWM   底座 PA15 / TIM2_CH1，肩 PB3 / CH2，肘 PB10 / CH3，夹爪 PB11 / CH4
+ *       （TIM2 部分重映射 1；PA15/PB3 原本是 JTAG 脚，CubeMX 的 SYS 里
+ *         Debug 选 Serial Wire 就能让出来给 TIM2）
  *       预分频 71、ARR 19999 -> 计数即微秒，CCR 直接写脉宽
  * 调试  USART1 PA9/PA10，115200 8N1
  * 传感  I2C1 PB6(SCL) / PB7(SDA)，400kHz：MPU6050(0x68) + AS5600(0x36) 共用
  * USB   PA11 / PA12，CDC 虚拟串口
- * LED   PC13 低电平亮（蓝板板载）      按键 PB12 上拉，按下为低
- * 注意 1：TIM1_CH1~CH4 是 PA8~PA11，会和 USB 抢 PA11/PA12，所以四路舵机放 TIM2。
- * 注意 2：现在 .ioc 里 TIM2_CH1 被配到了 PA15（部分重映射），只开了一路；
- *         改四路时建议关掉重映射，直接用 PA0~PA3，省得 PA15/PB3 和 SWD 打架。
+ * LED   PA0 输出（低电平亮，你板上就是这么接的）   按键 PB0 上拉，按下为低
+ * 注意：TIM1_CH1~CH4 是 PA8~PA11，会和 USB 抢 PA11/PA12，所以四路舵机放 TIM2。
  * ---------------------------------------------------------------------- */
 
 #endif /* CONFIG_H */

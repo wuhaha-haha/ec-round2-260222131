@@ -56,11 +56,12 @@ CubeMX 生成的是 CMake 工程，**不要改 `cmake/stm32cubemx/CMakeLists.txt
 
 | 外设 | 配置 | 说明 |
 | --- | --- | --- |
-| TIM2 | PWM CH1~CH4，PSC=71，ARR=19999 | 1 计数 = 1µs，50Hz；建议**关掉重映射**，CH1~4 = PA0~PA3 |
-| I2C1 | Fast Mode 400kHz | PB6=SCL，PB7=SDA；MPU6050(0x68) 与 AS5600(0x36) 挂在同一条总线上 |
+| TIM2 | PWM CH1~CH4，PSC=71，ARR=19999，**部分重映射 1** | CH1~4 = PA15 / PB3 / PB10 / PB11；1 计数 = 1µs，50Hz |
+| SYS | Debug = **Serial Wire** | PA15/PB3 原本是 JTAG 脚，选 Serial Wire 才能让给 TIM2 |
+| I2C1 | Fast Mode 400kHz | PB6=SCL，PB7=SDA；MPU6050(0x68) 与 AS5600(0x36) 同总线 |
 | USART1 | 115200 8N1 | PA9/PA10，接 CH340，调试打印 |
 | USB | Device FS，CDC | PA11/PA12 |
-| GPIO | PC13 输出、PB12 上拉输入 | LED 低电平亮 |
+| GPIO | PA0 输出（LED，低电平亮）、PB0 上拉输入（按键） | 按你现有接法 |
 
 > 节拍不需要额外定时器：HAL 的 SysTick 本来就在 1ms 跳一次，`while(1)` 里靠它驱动
 > `ctrl_tick_1ms()` 就行（插补 1kHz、底座闭环 200Hz）。这样 I2C 不会在中断里阻塞时基。

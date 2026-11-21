@@ -33,6 +33,9 @@ int bsp_usb_send(const uint8_t *data, uint16_t len);
 /* 主循环里每圈调一次：把队列里的数据推给 USB。 */
 void bsp_usb_poll(void);
 
+/* USB 收到数据时由 CDC_Receive_FS 调用，喂给协议解析器。 */
+void bsp_usb_on_rx(const uint8_t *data, uint32_t len);
+
 void bsp_led_set(bool on);
 bool bsp_key_pressed(void);
 

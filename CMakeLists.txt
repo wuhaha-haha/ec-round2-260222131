@@ -48,11 +48,21 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
+    ${CMAKE_SOURCE_DIR}/App/src/config.c
+    ${CMAKE_SOURCE_DIR}/App/src/protocol.c
+    ${CMAKE_SOURCE_DIR}/App/src/servo_map.c
+    ${CMAKE_SOURCE_DIR}/App/src/interp.c
+    ${CMAKE_SOURCE_DIR}/App/src/as5600.c
+    ${CMAKE_SOURCE_DIR}/App/src/base_ctrl.c
+    ${CMAKE_SOURCE_DIR}/App/src/tx_ring.c
+    ${CMAKE_SOURCE_DIR}/App/src/control.c
+    ${CMAKE_SOURCE_DIR}/App/port/bsp_f103.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
+    ${CMAKE_SOURCE_DIR}/App/inc
 )
 
 # Add project symbols (macros)
@@ -65,4 +75,5 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 
     # Add user defined libraries
+    m
 )
