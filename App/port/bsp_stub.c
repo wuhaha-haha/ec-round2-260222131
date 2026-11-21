@@ -1,0 +1,85 @@
+#include "bsp_stub.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "bsp.h"
+#include "control.h"
+
+uint16_t g_pulses[4];
+uint32_t g_ms;
+bool     g_mpu_ok = true;
+int16_t  g_pitch  = 0;
+bool     g_enc_ok = true;
+uint16_t g_enc_raw = 0;
+
+uint8_t  g_usb_buf[8192];
+uint32_t g_usb_len;
+uint32_t g_usb_drops;
+
+void stub_reset(void)
+{
+    memset(g_pulses, 0, sizeof(g_pulses));
+    g_ms        = 0;
+    g_mpu_ok    = true;
+    g_pitch     = 123;
+    g_enc_ok    = true;
+    g_enc_raw   = 0;
+    g_usb_len   = 0;
+    g_usb_drops = 0;
+    memset(g_usb_buf, 0, sizeof(g_usb_buf));
+}
+
+void stub_run_ms(uint32_t n)
+{
+    for (uint32_t i = 0; i < n; i++) {
+        g_ms++;
+        ctrl_tick_1ms();
+    }
+}
+
+void bsp_init(void) {}
+uint32_t bsp_millis(void) { return g_ms; }
+
+void bsp_pwm_set_us(uint8_t joint, uint16_t us)
+{
+    if (joint < 4u) g_pulses[joint] = us;
+}
+
+bool bsp_mpu_init(void) { return g_mpu_ok; }
+
+bool bsp_mpu_read_pitch(int16_t *pitch_dd)
+{
+    if (!g_mpu_ok) return false;
+    *pitch_dd = g_pitch;
+    return true;
+}
+
+bool bsp_as5600_read(uint16_t *raw_12bit)
+{
+    if (!g_enc_ok) return false;
+    *raw_12bit = g_enc_raw;
+    return true;
+}
+
+int bsp_usb_send(const uint8_t *data, uint16_t len)
+{
+    if (g_usb_len + len > sizeof(g_usb_buf)) { g_usb_drops++; return -1; }
+    memcpy(&g_usb_buf[g_usb_len], data, len);
+    g_usb_len += len;
+    return 0;
+}
+
+void bsp_usb_poll(void) {}
+
+void bsp_led_set(bool on) { (void)on; }
+bool bsp_key_pressed(void) { return false; }
+
+void bsp_debug_printf(const char *fmt, ...)
+{
+    va_list ap;
+    va_start(ap, fmt);
+    vprintf(fmt, ap);
+    va_end(ap);
+}

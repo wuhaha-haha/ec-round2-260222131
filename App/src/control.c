@@ -1,0 +1,344 @@
+/**
+ * 控制层：状态机 + 插补 + 限位 + 360° 底座闭环 + 传感器看门狗 + 状态上报
+ *
+ * 一条时间线（1ms 节拍）：
+ *   每 5ms  读 AS5600 -> 底座位置闭环 -> 写底座脉宽
+ *   每 20ms 读 MPU6050 -> 俯仰角 + 掉线判定
+ *   每 1ms  插补出一拍 -> 钳位 -> 写三个角度舵机
+ *   每 25ms 上报 0x10
+ *
+ * 状态机（T6）：
+ *   MANUAL <-> AUTO        模式下发，故障态下拒绝
+ *   MANUAL/AUTO -> HOMING  收 0x21=2，回零完成（含底座到位）后回 MANUAL
+ *   任意 -> FAULT          急停 0x22=1 / MPU 连续失败 1s / AS5600 连续失败 300ms
+ *   FAULT -> MANUAL        只认 0x21=3；传感器类故障在恢复后自动退出
+ */
+#include "control.h"
+
+#include <string.h>
+
+#include "as5600.h"
+#include "base_ctrl.h"
+#include "bsp.h"
+#include "config.h"
+#include "interp.h"
+#include "servo_map.h"
+#include "tx_ring.h"
+
+static int16_t      s_cmd[JOINT_COUNT];       /* 插补给出的指令角，0.1° */
+static int16_t      s_tgt[JOINT_COUNT];       /* 目标角 */
+static int16_t      s_meas[JOINT_COUNT];      /* 上报用：能测的用实测，测不了用指令 */
+static interp_t     s_ip;
+static ctrl_state_t s_state;
+static int16_t      s_pitch;
+static bool         s_sensor_ok;
+static bool         s_limit_hit;
+
+static uint32_t s_last_target_ms;
+static uint32_t s_last_hb_ms;
+
+static bool     s_i2c_failing;
+static uint32_t s_i2c_fail_ms;
+static uint8_t  s_ok_streak;
+static bool     s_fault_from_i2c;
+
+static bool     s_estop;
+static uint8_t  s_hb_seq;
+static uint32_t s_next_status_ms;
+
+/* ---------------- 360° 底座 ---------------- */
+static as5600_t    s_enc;
+static base_ctrl_t s_base;
+static int32_t     s_base_angle;      /* 实测，0.1° */
+static int32_t     s_base_prev;
+static float       s_base_rate;       /* 实测角速度，0.1°/s */
+static uint16_t    s_base_us = BASE_STOP_US;
+static bool        s_base_settled;
+static bool        s_enc_ok;
+static uint8_t     s_enc_bad;
+static uint8_t     s_enc_good;
+static bool        s_fault_from_enc;
+static uint32_t    s_last_base_ms;
+static uint32_t    s_last_mpu_ms;
+
+static void apply_pwm(void)
+{
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) {
+        if (g_joint[i].mode == JOINT_CONTINUOUS) {
+            bsp_pwm_set_us(i, s_base_us);
+        } else {
+            bsp_pwm_set_us(i, servo_pulse(&g_joint[i], s_cmd[i]));
+        }
+    }
+}
+
+static void start_homing(void)
+{
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) s_tgt[i] = g_joint[i].zero;
+    interp_plan(&s_ip, s_cmd, s_tgt, 0u, INTERP_S_CURVE);
+    s_state = CTRL_HOMING;
+}
+
+static uint8_t build_status_bits(uint32_t now)
+{
+    uint8_t st = 0;
+    if (s_state == CTRL_AUTO)   st |= ST_AUTO;
+    if (s_state == CTRL_HOMING) st |= ST_HOMING;
+    if (s_state == CTRL_FAULT)  st |= ST_FAULT;
+    if (interp_running(&s_ip) || !s_base_settled) st |= ST_MOVING;
+    if (!s_sensor_ok || !s_enc_ok) st |= ST_I2C_FAIL;
+    if ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
+        (now - s_last_hb_ms > CMD_TIMEOUT_MS)) st |= ST_CMD_TIMEOUT;
+    return st;
+}
+
+/* ------------------------------------------------------------------ 底座闭环 */
+
+static void base_tick(uint32_t dt_ms)
+{
+    uint16_t raw;
+
+    if (bsp_as5600_read(&raw)) {
+        s_enc_ok = true;
+        s_enc_bad = 0;
+        if (s_enc_good < 255u) s_enc_good++;
+        s_base_prev  = s_base_angle;
+        s_base_angle = as5600_update(&s_enc, raw);
+
+        float rate = (float)(s_base_angle - s_base_prev) * (1000.0f / (float)dt_ms);
+        s_base_rate += 0.3f * (rate - s_base_rate);      /* 一阶低通，别让量化噪声进微分项 */
+
+        if (s_fault_from_enc && s_enc_good >= 3u) {      /* 编码器回来 3 拍，自动退出故障 */
+            s_fault_from_enc = false;
+            s_state          = CTRL_MANUAL;
+            s_estop          = false;
+            base_ctrl_reset(&s_base, BASE_STOP_US);
+        }
+    } else {
+        s_enc_ok   = false;
+        s_enc_good = 0;
+        if (s_enc_bad < 255u) s_enc_bad++;
+        if (!s_estop && s_state != CTRL_FAULT &&
+            (uint32_t)s_enc_bad * BASE_LOOP_MS >= BASE_SENSOR_FAULT_MS) {
+            s_state          = CTRL_FAULT;               /* 位置反馈没了，底座必须停 */
+            s_fault_from_enc = true;
+            interp_freeze(&s_ip, s_cmd);
+        }
+    }
+
+    if (s_state == CTRL_FAULT || s_estop) {
+        s_base_us      = BASE_STOP_US;
+        s_base_settled = true;
+        base_ctrl_reset(&s_base, BASE_STOP_US);
+        return;
+    }
+
+    int32_t err = as5600_wrap180((int32_t)s_cmd[JOINT_BASE] - s_base_angle);
+    s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);
+
+    s_base_us = base_ctrl_step(&s_base, err, s_base_rate, (float)dt_ms / 1000.0f);
+}
+
+/* ------------------------------------------------------------------ 对外接口 */
+
+void ctrl_init(void)
+{
+    uint32_t now = bsp_millis();
+
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) {
+        s_cmd[i]  = g_joint[i].zero;
+        s_tgt[i]  = g_joint[i].zero;
+        s_meas[i] = g_joint[i].zero;
+    }
+    memset(&s_ip, 0, sizeof(s_ip));
+
+    as5600_init(&s_enc);
+    base_ctrl_init(&s_base);
+    s_base_us      = BASE_STOP_US;
+    s_base_settled = true;
+    s_enc_ok       = false;
+
+    s_state      = CTRL_MANUAL;
+    s_pitch      = 0;
+    s_sensor_ok  = bsp_mpu_init();
+    s_limit_hit  = false;
+    s_estop      = false;
+    s_i2c_failing    = false;
+    s_fault_from_i2c = false;
+    s_fault_from_enc = false;
+    s_ok_streak      = 0;
+    s_hb_seq         = 0;
+
+    /* 先按零位输出一次，再走一次回零；底座靠 AS5600 直接找到零点，不用限位开关 */
+    int16_t probe[4];
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) probe[i] = s_cmd[i];
+    interp_plan(&s_ip, probe, s_tgt, 0u, INTERP_STEP);
+    apply_pwm();
+
+    s_last_target_ms = now;
+    s_last_hb_ms     = now;
+    s_next_status_ms = now;
+    s_last_base_ms   = now;
+    s_last_mpu_ms    = now;
+    start_homing();
+}
+
+void ctrl_on_frame(const proto_msg_t *msg)
+{
+    uint32_t now = bsp_millis();
+    uint8_t  out[PROTO_MAX_FRAME];
+
+    switch (msg->type) {
+    case MSG_TARGET: {
+        int16_t  q[4];
+        uint16_t dur;
+        uint8_t  prof;
+        if (!proto_parse_target(msg, q, &dur, &prof)) return;
+        s_last_target_ms = now;
+        if (s_state == CTRL_FAULT || s_estop) return;      /* 故障态只认显式复位 */
+
+        for (uint8_t i = 0; i < JOINT_COUNT; i++) {
+            int16_t a = q[i];
+            if (g_joint[i].mode == JOINT_ANGULAR && servo_clamp(&g_joint[i], &a)) {
+                s_limit_hit = true;                        /* 越界钳位，T3 判据 */
+            }
+            s_tgt[i] = a;
+        }
+        if (prof > INTERP_S_CURVE) prof = INTERP_S_CURVE;
+        interp_plan(&s_ip, s_cmd, s_tgt, dur, prof);
+        break;
+    }
+
+    case MSG_MODE: {
+        if (msg->len < 1u) return;
+        uint8_t m = msg->payload[0];
+
+        if (m == MODE_CLEAR) {
+            if (s_state == CTRL_FAULT) {
+                s_state          = CTRL_MANUAL;
+                s_estop          = false;
+                s_fault_from_i2c = false;
+                s_fault_from_enc = false;
+                s_i2c_failing    = false;
+                s_enc_bad        = 0;
+                s_limit_hit      = false;
+                base_ctrl_reset(&s_base, BASE_STOP_US);
+                for (uint8_t i = 0; i < JOINT_COUNT; i++) s_tgt[i] = s_cmd[i];
+            }
+            return;
+        }
+        if (s_state == CTRL_FAULT) return;                 /* 故障态不许切模式 */
+
+        switch (m) {
+        case MODE_MANUAL: s_state = CTRL_MANUAL; break;
+        case MODE_AUTO:   s_state = CTRL_AUTO;   break;
+        case MODE_HOMING: start_homing();        break;
+        default: break;
+        }
+        break;
+    }
+
+    case MSG_ESTOP:
+        if (msg->len >= 1u && msg->payload[0] == 1u) {
+            s_estop   = true;
+            s_state   = CTRL_FAULT;
+            s_base_us = BASE_STOP_US;                      /* 底座立刻刹住 */
+            interp_freeze(&s_ip, s_cmd);
+            apply_pwm();
+        }
+        break;
+
+    case MSG_HEARTBEAT:
+        s_last_hb_ms = now;
+        if (msg->len >= 1u) {
+            uint32_t n = proto_build_heartbeat(out, msg->payload[0]);   /* 原样回发 */
+            bsp_usb_send(out, (uint16_t)n);
+        }
+        break;
+
+    case MSG_VERSION: {
+        uint32_t n = proto_build_version(out, 1u, 0u);
+        bsp_usb_send(out, (uint16_t)n);
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
+void ctrl_tick_1ms(void)
+{
+    uint32_t now = bsp_millis();
+
+    /* ---- 1. 底座：按实际经过的时间跑 200Hz，节拍抖动也不会把 dt 算错 ---- */
+    uint32_t dt = now - s_last_base_ms;
+    if (dt >= BASE_LOOP_MS) {
+        s_last_base_ms = now;
+        base_tick(dt);
+    }
+
+    /* ---- 2. MPU6050：20ms 采一次，带超时和恢复判定 ---- */
+    if ((uint32_t)(now - s_last_mpu_ms) >= SENSOR_PERIOD_MS) {
+        s_last_mpu_ms = now;
+        int16_t p;
+        if (bsp_mpu_read_pitch(&p)) {
+            s_pitch     = p;
+            s_sensor_ok = true;
+            if (s_ok_streak < 255u) s_ok_streak++;
+            if (s_i2c_failing) s_i2c_failing = false;
+            if (s_fault_from_i2c &&
+                (uint32_t)s_ok_streak * SENSOR_PERIOD_MS >= I2C_RECOVER_MS) {
+                s_fault_from_i2c = false;
+                s_estop          = false;
+                s_state          = CTRL_MANUAL;
+            }
+        } else {
+            s_sensor_ok = false;
+            s_ok_streak = 0;
+            if (!s_i2c_failing) {
+                s_i2c_failing = true;
+                s_i2c_fail_ms = now;
+            } else if (!s_estop &&
+                       (uint32_t)(now - s_i2c_fail_ms) >= I2C_FAULT_MS &&
+                       s_state != CTRL_FAULT) {
+                s_state          = CTRL_FAULT;             /* 连续 1s 读不到，停输出 */
+                s_fault_from_i2c = true;
+                interp_freeze(&s_ip, s_cmd);
+            }
+        }
+    }
+
+    /* ---- 3. 插补 + 限位 ---- */
+    if (s_state != CTRL_FAULT && !s_estop) {
+        interp_step(&s_ip, 1u, s_cmd);
+        for (uint8_t i = 0; i < JOINT_COUNT; i++) {
+            if (g_joint[i].mode == JOINT_ANGULAR && servo_clamp(&g_joint[i], &s_cmd[i])) {
+                s_limit_hit = true;
+            }
+        }
+        if (s_state == CTRL_HOMING && !interp_running(&s_ip) && s_base_settled) {
+            s_state = CTRL_MANUAL;
+        }
+    } else {
+        interp_freeze(&s_ip, s_cmd);
+    }
+
+    /* ---- 4. 写舵机 ---- */
+    apply_pwm();
+
+    /* ---- 5. 40Hz 状态上报：能测的报实测 ---- */
+    if ((int32_t)(now - s_next_status_ms) >= 0) {
+        s_next_status_ms = now + (1000u / STATUS_HZ);
+        for (uint8_t i = 0; i < JOINT_COUNT; i++) s_meas[i] = s_cmd[i];
+        if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS && s_enc_ok) {
+            s_meas[JOINT_BASE] = (int16_t)as5600_wrap180(s_base_angle);
+        }
+        uint8_t  out[PROTO_MAX_FRAME];
+        uint32_t n = proto_build_status(out, s_meas, s_tgt, s_pitch, build_status_bits(now));
+        bsp_usb_send(out, (uint16_t)n);
+    }
+}
+
+ctrl_state_t ctrl_state(void) { return s_state; }
+bool ctrl_limit_hit(void)     { return s_limit_hit; }
