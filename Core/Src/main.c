@@ -40,11 +40,21 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-/* 板上的 LED / 按键没有在 CubeMX 里起标签，这里按实际接线固定 */
+/* 板上的 LED / 按键没有在 CubeMX 里起标签，这里按实际接线固定。
+ * 默认接法（最常见、也是和现在 .ioc 一致的）：
+ *   LED ：PA0 -- 220Ω~1kΩ -- LED 阳极，LED 阴极 -- GND   （PA0 输出高电平点亮）
+ *   KEY ：PB0 -- 轻触开关 -- GND                        （芯片内部上拉，按下为低，不用外接电阻）
+ * 接反了不用改逻辑，只改下面两个 0/1：
+ *   LED_ACTIVE_LOW = 1 表示 3.3V -- LED -- 电阻 -- PA0（低电平亮）
+ *   KEY_ACTIVE_LOW = 0 表示按键接 3.3V，且 .ioc 里 PB0 要改成下拉输入
+ * 判断方法：上电后短按一次，如果 LCD 常亮时反而是灭的，就把 LED_ACTIVE_LOW 取反。 */
 #define LED_PIN         GPIO_PIN_0
 #define LED_PORT        GPIOA
 #define KEY_PIN         GPIO_PIN_0
 #define KEY_PORT        GPIOB
+
+#define LED_ACTIVE_LOW  0
+#define KEY_ACTIVE_LOW  1
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -89,6 +99,19 @@ static const char *reset_cause_str(void)
 
     __HAL_RCC_CLEAR_RESET_FLAGS();
     return buf;
+}
+
+static void led_write(bool on)
+{
+    GPIO_PinState s = LED_ACTIVE_LOW ? (on ? GPIO_PIN_RESET : GPIO_PIN_SET)
+                                     : (on ? GPIO_PIN_SET   : GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LED_PORT, LED_PIN, s);
+}
+
+static bool key_down(void)
+{
+    GPIO_PinState s = HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN);
+    return KEY_ACTIVE_LOW ? (s == GPIO_PIN_RESET) : (s == GPIO_PIN_SET);
 }
 
 static void boot_selfcheck(void)
@@ -173,7 +196,7 @@ int main(void)
     /* 按键：短按切 LED 闪/常亮（T0 要求）；长按 1.2s 切状态（T6 要求按键切换）
      *   MANUAL <-> AUTO，故障态下长按 = 清除故障（只认显式复位） */
     {
-        bool key = (HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN) == GPIO_PIN_RESET);
+        bool key = key_down();
 
         if (key && !key_last) {
             key_last  = true;
@@ -196,8 +219,7 @@ int main(void)
             key_last = false;
             if (!key_long && (uint32_t)(now - key_start) >= 30u) {   /* 短按，30ms 防抖 */
                 led_steady = !led_steady;
-                HAL_GPIO_WritePin(LED_PORT, LED_PIN,
-                                  led_steady ? GPIO_PIN_RESET : GPIO_PIN_SET);
+                led_write(led_steady);
                 printf("LED mode: %s\r\n", led_steady ? "steady" : "blink");
             }
         }
