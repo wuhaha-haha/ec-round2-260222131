@@ -275,6 +275,11 @@ void bsp_init(void)
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_4);
 
+    /* 上位机串口兜底默认 9600，这里把 USART1 重新初始化成 9600（CubeMX 里配的是 115200）。
+     * 9600 下 40Hz×23B 会顶到带宽极限，所以 STATUS_HZ 同步降到 20。 */
+    huart1.Init.BaudRate = UART_BAUD;
+    (void)HAL_UART_Init(&huart1);
+
     /* USART1 接收中断：CubeMX 里没开 NVIC，这里补上 */
     HAL_NVIC_SetPriority(USART1_IRQn, 2, 0);
     HAL_NVIC_EnableIRQ(USART1_IRQn);
