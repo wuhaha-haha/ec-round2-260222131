@@ -189,7 +189,6 @@ void bsp_usb_poll(void)
 /* ------------------------------------------------- USART1（CH340 兜底链路） */
 
 static tx_ring_t g_utx;
-static uint8_t   g_utxbuf[64];
 static uint8_t   g_uart_rx_byte;
 
 void bsp_uart_on_rx(const uint8_t *data, uint32_t len)
@@ -224,10 +223,14 @@ void USART1_IRQHandler(void)
 
 static void uart_drain(void)
 {
-    if (huart1.gState != HAL_UART_STATE_READY) return;      /* 上一包还在发 */
-    uint16_t n = tx_ring_pop(&g_utx, g_utxbuf, (uint16_t)sizeof(g_utxbuf));
-    if (n != 0u) {
-        (void)HAL_UART_Transmit_IT(&huart1, g_utxbuf, n);
+    /* 直接轮询 TXE 写数据寄存器：不依赖 HAL 的 gState 状态机，
+     * 也就不会因为"接收中断把状态占了"而一字节都发不出去。
+     * 一有 TXE 就写一个字节，写满就退出，不阻塞控制节拍。 */
+    uint16_t n = tx_ring_count(&g_utx);
+    while (n-- > 0u && (USART1->SR & USART_SR_TXE) != 0u) {
+        uint8_t c;
+        if (tx_ring_pop(&g_utx, &c, 1u) != 1u) break;
+        USART1->DR = (uint16_t)c;
     }
 }
 
