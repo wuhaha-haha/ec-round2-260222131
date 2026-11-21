@@ -71,6 +71,13 @@ int bsp_usb_send(const uint8_t *data, uint16_t len)
     return 0;
 }
 
+/* 测试里两条链路都落到同一个捕获缓冲，用来数帧 */
+void bsp_link_send(const uint8_t *data, uint16_t len) { (void)bsp_usb_send(data, len); }
+void bsp_link_poll(void) {}
+void bsp_uart_on_rx(const uint8_t *data, uint32_t len) { (void)data; (void)len; }
+
+void bsp_debug_putc(char c) { putchar(c); }
+
 void bsp_usb_poll(void) {}
 
 void bsp_led_set(bool on) { (void)on; }

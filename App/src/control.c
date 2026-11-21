@@ -298,13 +298,13 @@ void ctrl_on_frame(const proto_msg_t *msg)
         s_last_hb_ms = now;
         if (msg->len >= 1u) {
             uint32_t n = proto_build_heartbeat(out, msg->payload[0]);   /* 原样回发 */
-            bsp_usb_send(out, (uint16_t)n);
+            bsp_link_send(out, (uint16_t)n);
         }
         break;
 
     case MSG_VERSION: {
         uint32_t n = proto_build_version(out, 1u, 0u);
-        bsp_usb_send(out, (uint16_t)n);
+        bsp_link_send(out, (uint16_t)n);
         break;
     }
 
@@ -382,7 +382,7 @@ void ctrl_tick_1ms(void)
         }
         uint8_t  out[PROTO_MAX_FRAME];
         uint32_t n = proto_build_status(out, s_meas, s_tgt, s_pitch, build_status_bits(now));
-        bsp_usb_send(out, (uint16_t)n);
+        bsp_link_send(out, (uint16_t)n);
     }
 }
 

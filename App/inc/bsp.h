@@ -26,23 +26,32 @@ bool bsp_mpu_read_pitch(int16_t *pitch_dd);
 /* 读 AS5600 原始 12 位角度（0~4095）。失败返回 false，同样不能阻塞。 */
 bool bsp_as5600_read(uint16_t *raw_12bit);
 
-/* USB CDC 发送：只入队，绝不阻塞、绝不在中断里直接发 USB。
- * 缓冲满时丢最旧数据并返回 -1。真正发出去由 bsp_usb_poll() 在主循环里做。 */
-int bsp_usb_send(const uint8_t *data, uint16_t len);
+/* ---------------- 链路层：USB CDC 与 USART1 双通道 ----------------
+ * 同一条协议帧同时入两个发送队列，接收侧两条链路各自解析并交给同一个 ctrl_on_frame。
+ * 这样上位机既可以用 CDC（USB 口），也可以用串口兜底（CH340 + PA9/PA10），
+ * 协议、插补、状态机都不用改一份。 */
 
-/* 主循环里每圈调一次：把队列里的数据推给 USB。 */
+/* 把一帧同时发给两条链路（只入队，不阻塞） */
+void bsp_link_send(const uint8_t *data, uint16_t len);
+
+/* 主循环每圈调一次：先把两个队列里的数据推出去 */
+void bsp_link_poll(void);
+
+/* 单个实现仍保留，便于单独调试某条链路 */
+int  bsp_usb_send(const uint8_t *data, uint16_t len);
 void bsp_usb_poll(void);
-
-/* USB 收到数据时由 CDC_Receive_FS 调用，喂给协议解析器。 */
 void bsp_usb_on_rx(const uint8_t *data, uint32_t len);
-
-/* 重新枚举（CDC_Init_FS）时调用：清掉发送队列残留 */
 void bsp_usb_reset(void);
+
+/* USART1 收到字节时由中断回调调用 */
+void bsp_uart_on_rx(const uint8_t *data, uint32_t len);
 
 void bsp_led_set(bool on);
 bool bsp_key_pressed(void);
 
-/* 调试打印走 USART1（printf 重定向），不许走 USB —— 任务书 T5a 明令禁止 */
+/* 调试打印走 USART1（printf 重定向），不许走 USB —— 任务书 T5a 明令禁止。
+ * 和协议帧共用同一个发送队列，避免把帧切碎。 */
 void bsp_debug_printf(const char *fmt, ...);
+void bsp_debug_putc(char c);
 
 #endif /* BSP_H */

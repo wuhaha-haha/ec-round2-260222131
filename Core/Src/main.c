@@ -76,10 +76,11 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-/* printf 重定向到 USART1（调试用，绝不能走 USB —— 任务书 T5a 明令禁止） */
+/* printf 重定向到 USART1。走 bsp_debug_putc()：和协议帧共用同一个发送队列，
+ * 既不会阻塞控制节拍，也不会把状态帧切碎。 */
 int __io_putchar(int ch)
 {
-    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 0xFFFF);
+    bsp_debug_putc((char)ch);
     return ch;
 }
 
@@ -190,8 +191,8 @@ int main(void)
         ctrl_tick_1ms();
     }
 
-    /* 把状态帧推给 USB（非阻塞，满了丢最旧） */
-    bsp_usb_poll();
+    /* 把状态帧推给两条链路：USB CDC 和 CH340 串口兜底 */
+    bsp_link_poll();
 
     /* 按键：短按切 LED 闪/常亮（T0 要求）；长按 1.2s 切状态（T6 要求按键切换）
      *   MANUAL <-> AUTO，故障态下长按 = 清除故障（只认显式复位） */
