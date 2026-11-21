@@ -60,6 +60,7 @@ static uint8_t     s_enc_bad;
 static uint8_t     s_enc_good;
 static bool        s_fault_from_enc;
 static bool        s_enc_required;    /* 开机探测到 AS5600 才要求它必须工作 */
+static bool        s_mpu_required;    /* 开机探测到 MPU6050 才要求它必须工作 */
 static uint32_t    s_last_base_ms;
 static uint32_t    s_last_mpu_ms;
 
@@ -88,7 +89,7 @@ static uint8_t build_status_bits(uint32_t now)
     if (s_state == CTRL_HOMING) st |= ST_HOMING;
     if (s_state == CTRL_FAULT)  st |= ST_FAULT;
     if (interp_running(&s_ip) || !s_base_settled) st |= ST_MOVING;
-    if (!s_sensor_ok || (s_enc_required && !s_enc_ok)) st |= ST_I2C_FAIL;
+    if ((s_mpu_required && !s_sensor_ok) || (s_enc_required && !s_enc_ok)) st |= ST_I2C_FAIL;
     if ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
         (now - s_last_hb_ms > CMD_TIMEOUT_MS)) st |= ST_CMD_TIMEOUT;
     return st;
@@ -230,7 +231,10 @@ void ctrl_init(void)
 
     s_state      = CTRL_MANUAL;
     s_pitch      = 0;
-    s_sensor_ok  = bsp_mpu_init();
+    s_mpu_required = bsp_mpu_init();      /* 探不到就不看门狗，先让机械臂能玩 */
+    s_sensor_ok    = s_mpu_required;
+    bsp_debug_printf("mpu6050 : %s\r\n",
+                     s_mpu_required ? "present" : "absent (no pitch, no i2c watchdog)");
     s_limit_hit  = false;
     s_estop      = false;
     s_i2c_failing    = false;
@@ -325,7 +329,7 @@ void ctrl_tick_1ms(void)
     }
 
     /* ---- 2. MPU6050：20ms 采一次，带超时和恢复判定 ---- */
-    if ((uint32_t)(now - s_last_mpu_ms) >= SENSOR_PERIOD_MS) {
+    if (s_mpu_required && (uint32_t)(now - s_last_mpu_ms) >= SENSOR_PERIOD_MS) {
         s_last_mpu_ms = now;
         int16_t p;
         if (bsp_mpu_read_pitch(&p)) {

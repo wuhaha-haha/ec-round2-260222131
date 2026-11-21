@@ -515,6 +515,23 @@ static void t_no_encoder(void)
     g_enc_ok = false;
     stub_run_ms(400);
     CHECK(ctrl_state() == CTRL_FAULT);
+
+    /* 4. 开机就没有 MPU6050：也不能进故障，机械臂要能动 */
+    stub_reset();
+    g_enc_ok = true;
+    g_mpu_ok = false;
+    ctrl_init();
+    {
+        int16_t q[4] = { 0, 1200, 900, 0 };
+        uint8_t f[PROTO_MAX_FRAME];
+        uint32_t n = proto_build_target(f, q, 300, INTERP_S_CURVE);
+        stub_run_ms(100);
+        feed(f, n);
+        stub_run_ms(700);
+    }
+    CHECK(ctrl_state() != CTRL_FAULT);
+    CHECK((last_status_bits() & ST_FAULT) == 0);
+    CHECK(g_pulses[JOINT_SHOULDER] == servo_pulse(&g_joint[JOINT_SHOULDER], 1200));
 }
 
 int main(void)
