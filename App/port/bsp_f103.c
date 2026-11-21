@@ -221,28 +221,24 @@ void USART1_IRQHandler(void)
     HAL_UART_IRQHandler(&huart1);
 }
 
-/* 最原始的阻塞发送：只在开机自检和调试打印时用，
- * 不依赖队列、不依赖 HAL 状态机、不依赖主循环，能把"代码问题"和"接线/烧录问题"分开。 */
+/* 和之前的可用版本保持一致：直接用 HAL 的阻塞发送，不自己轮询寄存器。
+ * 一帧 23 字节在 115200 下约 2ms，20~40Hz 只占几个百分点的 CPU，够用且不会出怪问题。 */
 static void uart_putc_blocking(char c)
 {
-    while ((USART1->SR & USART_SR_TXE) == 0u) { }
-    USART1->DR = (uint16_t)c;
+    HAL_UART_Transmit(&huart1, (uint8_t *)&c, 1u, 10u);
 }
 
 static void uart_puts_blocking(const char *s)
 {
-    while (*s != '\0') uart_putc_blocking(*s++);
+    HAL_UART_Transmit(&huart1, (uint8_t *)s, (uint16_t)strlen(s), 50u);
 }
 
 static void uart_drain(void)
 {
-    /* 协议帧走队列，这里只负责把队列推出去；调试文本已由 uart_putc_blocking 直发。
-     * 一有 TXE 就写一个字节，写满就退出，不阻塞控制节拍。 */
-    uint16_t n = tx_ring_count(&g_utx);
-    while (n-- > 0u && (USART1->SR & USART_SR_TXE) != 0u) {
-        uint8_t c;
-        if (tx_ring_pop(&g_utx, &c, 1u) != 1u) break;
-        USART1->DR = (uint16_t)c;
+    uint8_t  buf[32];
+    uint16_t n;
+    while ((n = tx_ring_pop(&g_utx, buf, (uint16_t)sizeof(buf))) > 0u) {
+        HAL_UART_Transmit(&huart1, buf, n, 20u);
     }
 }
 
@@ -274,11 +270,6 @@ void bsp_init(void)
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_4);
-
-    /* 上位机串口兜底默认 9600，这里把 USART1 重新初始化成 9600（CubeMX 里配的是 115200）。
-     * 9600 下 40Hz×23B 会顶到带宽极限，所以 STATUS_HZ 同步降到 20。 */
-    huart1.Init.BaudRate = UART_BAUD;
-    (void)HAL_UART_Init(&huart1);
 
     /* USART1 接收中断：CubeMX 里没开 NVIC，这里补上 */
     HAL_NVIC_SetPriority(USART1_IRQn, 2, 0);
@@ -321,7 +312,7 @@ void bsp_debug_printf(const char *fmt, ...)
     int n = vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
     if (n > 0) {
-        for (int i = 0; i < n; i++) uart_putc_blocking(buf[i]);
+        HAL_UART_Transmit(&huart1, (uint8_t *)buf, (uint16_t)n, 50u);
     }
 }
 
