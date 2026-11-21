@@ -56,7 +56,7 @@ CubeMX 生成的是 CMake 工程，**不要改 `cmake/stm32cubemx/CMakeLists.txt
 
 | 外设 | 配置 | 说明 |
 | --- | --- | --- |
-| TIM2 | PWM CH1~CH4，PSC=71，ARR=19999，**部分重映射 1** | CH1~4 = PA15 / PB3 / PB10 / PB11；1 计数 = 1µs，50Hz |
+| TIM2 | PWM CH1~CH4，PSC=71，ARR=19999，**部分重映射 1** | 实际引脚：PA15 / PB3 / PA2 / PA3 |
 | SYS | Debug = **Serial Wire** | PA15/PB3 原本是 JTAG 脚，选 Serial Wire 才能让给 TIM2 |
 | I2C1 | Fast Mode 400kHz | PB6=SCL，PB7=SDA；MPU6050(0x68) 与 AS5600(0x36) 同总线 |
 | USART1 | 115200 8N1 | PA9/PA10，接 CH340，调试打印 |

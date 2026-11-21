@@ -100,7 +100,7 @@ static void boot_selfcheck(void)
            (unsigned long)HAL_RCC_GetPCLK1Freq());
     printf("reset   : %s\r\n", reset_cause_str());
     printf("led     : 1Hz blink, key toggles steady\r\n");
-    printf("servo   : TIM2 CH1-4 (PA15/PB3/PB10/PB11) 50Hz\r\n");
+    printf("servo   : TIM2 CH1-4 (PA15/PB3/PA2/PA3) 50Hz\r\n");
     printf("sensor  : MPU6050 0x68 + AS5600 0x36 on I2C1\r\n");
     fflush(stdout);
 }
@@ -208,8 +208,10 @@ int main(void)
         led_tick = now;
         HAL_GPIO_TogglePin(LED_PORT, LED_PIN);
     }
-    /* USER CODE END 3 */
+
+    /* 这个右括号必须留在 USER CODE 3 里面：CubeMX 重新生成时只保留这里面的内容 */
   }
+  /* USER CODE END 3 */
 }
 
 /**

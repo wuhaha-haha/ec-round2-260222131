@@ -64,9 +64,10 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define SERVO_PULSE_MAX_US 2500u   /* SG90 实测常到 2400 就顶死，标定后按实测收窄 */
 
 /* ---------------- 引脚对照（在 CubeMX 里配，这里只写清楚） ----------------
- * PWM   底座 PA15 / TIM2_CH1，肩 PB3 / CH2，肘 PB10 / CH3，夹爪 PB11 / CH4
- *       （TIM2 部分重映射 1；PA15/PB3 原本是 JTAG 脚，CubeMX 的 SYS 里
- *         Debug 选 Serial Wire 就能让出来给 TIM2）
+ * PWM   底座 PA15 / TIM2_CH1，肩 PB3 / CH2，肘 PA2 / CH3，夹爪 PA3 / CH4
+ *       （TIM2 部分重映射 1 的实际映射就是 PA15 / PB3 / PA2 / PA3，
+ *         不是 PB10/PB11 —— 那是"完全重映射"才有的。
+ *         PA15/PB3 原本是 JTAG 脚，SYS 里 Debug 选 Serial Wire 才能让出来）
  *       预分频 71、ARR 19999 -> 计数即微秒，CCR 直接写脉宽
  * 调试  USART1 PA9/PA10，115200 8N1
  * 传感  I2C1 PB6(SCL) / PB7(SDA)，400kHz：MPU6050(0x68) + AS5600(0x36) 共用
