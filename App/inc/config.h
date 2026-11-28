@@ -62,9 +62,9 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 /* 回零方式：1 = 用 PB5 上的开关自动找家；0 = 不找家，上电认为当前就是 0，
  * 需要你先把底座摆到正前方；运行中随时发 z 回车可把当前位置定为零。 */
 #define BASE_HOME_MODE      0
-#define BASE_TIMED_DRIVE_US 160u     /* 巡航时的脉宽偏移，越大越快 */
+#define BASE_TIMED_DRIVE_US 50u      /* 巡航偏移：实测 p1550（+50us）时为 219.5 度/秒 */
 #define BASE_TIMED_HOME_US  120u     /* 回零时的慢速偏移 */
-#define BASE_DEG_PER_SEC    25.0f    /* 标定值：驱动 BASE_TIMED_DRIVE_US 时约多少度每秒 */
+#define BASE_DEG_PER_SEC    219.5f    /* 标定值：驱动 BASE_TIMED_DRIVE_US 时约多少度每秒 */
 #define BASE_TIMED_DEAD     50       /* 误差小于 5 度就不动 */
 #define BASE_HOME_TIMEOUT_MS 12000u  /* 找家最多转多久 */
 #define BASE_TIMED_INVERT   0        /* 发现 +角度 反而往负方向走，改 1 */
