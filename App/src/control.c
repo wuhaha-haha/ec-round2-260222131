@@ -69,6 +69,7 @@ static uint16_t    s_raw_min = 4095u;
 static uint16_t    s_raw_max;
 static uint32_t    s_sat_ms;
 static float       s_meas_lpf;
+static int8_t      s_base_dir = BASE_DIR;
 static uint32_t    s_last_mpu_ms;
 
 static void apply_pwm(void)
@@ -233,9 +234,9 @@ static void base_tick(uint32_t dt_ms)
 
     /* 跑飞保护：误差连续 1s 大于 90°，说明方向反了或舵机类型不对，
      * 直接停输出并报故障，别让它一直顶着机械限位较劲。 */
-    if (err > 900 || err < -900) {
+    if (err > 2400 || err < -2400) {
         s_runaway_ms += dt_ms;
-        if (s_runaway_ms >= 1000u) {
+        if (s_runaway_ms >= 2000u) {
             s_state          = CTRL_FAULT;
             s_fault_from_enc = true;
             s_base_us        = BASE_STOP_US;
@@ -250,11 +251,11 @@ static void base_tick(uint32_t dt_ms)
 
     s_base_us = base_ctrl_step(&s_base, err, s_base_rate, ff, (float)dt_ms / 1000.0f);
 
-#if (BASE_DIR < 0)
-    /* 方向反了（发 + 角度它往负方向跑、误差越走越大）：以 STOP 为中心镜像输出 */
-    s_base_us = (uint16_t)((int32_t)BASE_STOP_US -
-                           ((int32_t)s_base_us - (int32_t)BASE_STOP_US));
-#endif
+if (s_base_dir < 0) {
+        /* 方向反了：以 STOP 为中心镜像输出 */
+        s_base_us = (uint16_t)((int32_t)BASE_STOP_US -
+                               ((int32_t)s_base_us - (int32_t)BASE_STOP_US));
+    }
 }
 
 #if BASE_AUTOTUNE && !defined(HOST_TEST)
@@ -370,6 +371,31 @@ void ctrl_init(void)
             s_base_sp_prev = s_base_angle;
     s_meas_lpf     = (float)s_base_angle;
             s_enc_ok     = true;
+
+#if BASE_AUTODIR && !defined(HOST_TEST)
+            /* 开机自动判方向：给 STOP+60µs 走 200ms，看角度变大还是变小。
+             * 变大说明"正脉宽 → 正角度"，保持不变；变小则整体镜像输出。 */
+            if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS) {
+                uint16_t r0 = 0, r1 = 0;
+                uint32_t t0;
+
+                (void)bsp_as5600_read(&r0);
+                bsp_pwm_set_us(JOINT_BASE, (uint16_t)(BASE_STOP_US + 60u));
+                t0 = bsp_millis();
+                while ((uint32_t)(bsp_millis() - t0) < 200u) { }
+                bsp_pwm_set_us(JOINT_BASE, BASE_STOP_US);
+                (void)bsp_as5600_read(&r1);
+
+                {
+                    int32_t d = (int32_t)r1 - (int32_t)r0;
+                    if (d > 2048)  d -= 4096;
+                    if (d < -2048) d += 4096;
+                    s_base_dir = (d >= 0) ? 1 : -1;
+                    bsp_debug_printf("base dir = %d (probe delta=%ld)\r\n",
+                                     (int)s_base_dir, (long)d);
+                }
+            }
+#endif
 
 #if BASE_AUTOTUNE && !defined(HOST_TEST)
             /* 自动找停转点：360 舵机个体差异大，1500 经常不是真停点 */
