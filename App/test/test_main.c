@@ -347,7 +347,7 @@ static void t_control(void)
     {
         uint16_t held;
         g_mpu_ok = false;
-        stub_run_ms(1200);
+        stub_run_ms(1800);
         CHECK(ctrl_state() == CTRL_FAULT);
         CHECK((last_status_bits() & ST_FAULT) != 0);
         CHECK((last_status_bits() & ST_I2C_FAIL) != 0);

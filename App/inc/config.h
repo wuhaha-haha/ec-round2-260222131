@@ -58,8 +58,8 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  *   上电先慢慢转，直到压到回零开关 -> 角度清零
  *   之后按"脉宽 与 转速"的标定值，用时间推算角度
  * 需要接一个开关：一端 PB5，另一端 GND（内部上拉，压到为低）。 */
-#define FAULT_ENABLE        0     /* 0 = 关掉故障检测（调试期） */
-#define MPU_ENABLE          0     /* 0 = 完全不读 MPU6050，I2C 一次都不碰（没有传感器也能跑） */     /* 1 = 开启传感器掉线/跑飞故障检测；0 = 调试时全关（交付前必须改回 1） */
+#define FAULT_ENABLE        1     /* 0 = 关掉故障检测（调试期） */
+#define MPU_ENABLE          1     /* 0 = 完全不读 MPU6050，I2C 一次都不碰（没有传感器也能跑） */     /* 1 = 开启传感器掉线/跑飞故障检测；0 = 调试时全关（交付前必须改回 1） */
 #define BASE_TIMED_CTRL     1
 /* 回零方式：1 = 用 PB5 上的开关自动找家；0 = 不找家，上电认为当前就是 0，
  * 需要你先把底座摆到正前方；运行中随时发 z 回车可把当前位置定为零。 */
@@ -109,7 +109,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define UART_BAUD          115200u  /* USART1(CH340) 波特率，和 CubeMX 一致 */
 #define SENSOR_PERIOD_MS   20u     /* MPU6050 采样周期 */
 #define CMD_TIMEOUT_MS     3000u   /* 3s 没收到 0x20 / 心跳 -> 保持姿态并置 bit5 */
-#define I2C_FAULT_MS       1000u   /* MPU 连续失败 1s -> 停输出 + 置 bit4/bit2 */
+#define I2C_FAULT_MS       1500u   /* MPU 连续失败 1s -> 停输出 + 置 bit4/bit2 */
 #define I2C_RECOVER_MS     200u    /* 传感器恢复 200ms 后自动退出故障 */
 
 /* ---------------- 舵机 ---------------- */

@@ -115,7 +115,10 @@ bool bsp_mpu_init(void)
 bool bsp_mpu_read_pitch(int16_t *pitch_dd)
 {
     uint8_t b[6];
-    if (!i2c_read(MPU_REG_ACCEL_X, b, 6u)) return false;
+    /* 偶发丢包很常见，读三次再判失败，避免一次抖动就进故障 */
+    if (!i2c_read(MPU_REG_ACCEL_X, b, 6u) &&
+        !i2c_read(MPU_REG_ACCEL_X, b, 6u) &&
+        !i2c_read(MPU_REG_ACCEL_X, b, 6u)) return false;
 
     int16_t ax = (int16_t)((b[0] << 8) | b[1]);
     int16_t ay = (int16_t)((b[2] << 8) | b[3]);
