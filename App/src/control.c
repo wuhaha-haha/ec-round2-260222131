@@ -155,8 +155,9 @@ static void base_tick(uint32_t dt_ms)
 
         if (mv_ms < mv_dur) {                 /* 正在走 */
             mv_ms += dt_ms;
-            /* 25°/s = 250 个 0.1°/s = 每毫秒 0.25 个 0.1°；这里按 1ms 累加一次 */
-            est_dd += mv_dir * (int32_t)(BASE_DEG_PER_SEC / 4.0f + 0.5f);
+            /* 估算角度按实际经过的时间累加：°/s × 10 = 0.1°/s，
+             * 再乘 dt_ms/1000 得到这次该加多少个 0.1°。 */
+            est_dd += mv_dir * (int32_t)((BASE_DEG_PER_SEC * 10.0f * (float)dt_ms) / 1000.0f + 0.5f);
             s_base_us = (mv_dir > 0) ? (uint16_t)(BASE_STOP_US + BASE_TIMED_DRIVE_US)
                                      : (uint16_t)(BASE_STOP_US - BASE_TIMED_DRIVE_US);
             s_base_settled = false;
