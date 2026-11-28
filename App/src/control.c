@@ -183,10 +183,19 @@ static void base_tick(uint32_t dt_ms)
         s_timed_est = est_dd;
 
         if (mv_ms < mv_dur) {                 /* 正在走 */
+            uint32_t before = mv_ms;
+            uint32_t eff;
+
             mv_ms += dt_ms;
-            /* 估算角度按实际经过的时间累加：°/s × 10 = 0.1°/s，
-             * 再乘 dt_ms/1000 得到这次该加多少个 0.1°。 */
-            est_dd += mv_dir * (int32_t)((BASE_DEG_PER_SEC * 10.0f * (float)dt_ms) / 1000.0f + 0.5f);
+            /* 起步 BASE_START_MS 内舵机还在爬速，几乎不转，这段不计入角度 */
+            if (before >= (uint32_t)BASE_START_MS) {
+                eff = dt_ms;
+            } else if (mv_ms > (uint32_t)BASE_START_MS) {
+                eff = mv_ms - (uint32_t)BASE_START_MS;
+            } else {
+                eff = 0u;
+            }
+            est_dd += mv_dir * (int32_t)((BASE_DEG_PER_SEC * 10.0f * (float)eff) / 1000.0f + 0.5f);
             s_base_us = (mv_dir > 0) ? (uint16_t)(BASE_STOP_US + BASE_TIMED_DRIVE_US)
                                      : (uint16_t)(BASE_STOP_US - BASE_TIMED_DRIVE_US);
             s_base_settled = false;
@@ -204,7 +213,7 @@ static void base_tick(uint32_t dt_ms)
 
             /* 用标定速度算时长：a 个 0.1° = a/10 度，
              * 毫秒 = 度 / (°/s) * 1000 = a * 100 / BASE_DEG_PER_SEC。 */
-            mv_dur = (uint32_t)((float)a * 100.0f / BASE_DEG_PER_SEC);
+            mv_dur = (uint32_t)((float)a * 100.0f / BASE_DEG_PER_SEC) + (uint32_t)BASE_START_MS;
             if (mv_dur < 20u)   mv_dur = 20u;
             if (mv_dur > 600u)  mv_dur = 600u;   /* 单次最多 600ms，防止估算错误时一路冲到底 */
             mv_ms = 0u;
