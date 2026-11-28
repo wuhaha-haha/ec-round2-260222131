@@ -68,6 +68,7 @@ static uint16_t    s_raw_cnt;
 static uint16_t    s_raw_min = 4095u;
 static uint16_t    s_raw_max;
 static uint32_t    s_sat_ms;
+static int32_t     s_timed_est;   /* 无编码器时的角度估算，给状态上报用 */
 static float       s_meas_lpf;
 static int8_t      s_base_dir = BASE_DIR;
 static uint32_t    s_last_mpu_ms;
@@ -172,10 +173,12 @@ static void base_tick(uint32_t dt_ms)
             bsp_debug_printf("base zero = current\r\n");
         }
 
-        int32_t sp = s_cmd[JOINT_BASE];
+        /* 底座只认最终目标（s_tgt），不跟插补的中间值：
+         * 插补在慢慢推目标、底座又在按自己节奏点动，两者会互相打架，表现就是乱转。 */
+        int32_t sp = s_tgt[JOINT_BASE];
         if (sp < g_joint[JOINT_BASE].angle_min) sp = g_joint[JOINT_BASE].angle_min;
         if (sp > g_joint[JOINT_BASE].angle_max) sp = g_joint[JOINT_BASE].angle_max;
-        s_cmd[JOINT_BASE] = (int16_t)sp;
+        s_timed_est = est_dd;
 
         if (mv_ms < mv_dur) {                 /* 正在走 */
             mv_ms += dt_ms;
@@ -196,9 +199,10 @@ static void base_tick(uint32_t dt_ms)
             mv_dir = (err > 0) ? 1 : -1;
             if (BASE_TIMED_INVERT) mv_dir = (int8_t)-mv_dir;
 
-            /* 25°/s：1° 走 40ms，所以 a 个 0.1° 走 a*4 毫秒 */
-            mv_dur = (uint32_t)(a * 4);
-            if (mv_dur < 60u)   mv_dur = 60u;
+            /* 用标定速度算时长：a 个 0.1° = a/10 度，
+             * 毫秒 = 度 / (°/s) * 1000 = a * 100 / BASE_DEG_PER_SEC。 */
+            mv_dur = (uint32_t)((float)a * 100.0f / BASE_DEG_PER_SEC);
+            if (mv_dur < 20u)   mv_dur = 20u;
             if (mv_dur > 2000u) mv_dur = 2000u;
             mv_ms = 0u;
             s_base_settled = false;
@@ -636,6 +640,28 @@ void ctrl_init(void)
     start_homing();
 }
 
+void ctrl_move_to(const int16_t q[4], uint16_t dur_ms, uint8_t profile)
+{
+    if (s_state == CTRL_FAULT || s_estop) return;          /* 故障态只认显式复位 */
+
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) {
+        int16_t a = q[i];
+        if (g_joint[i].mode == JOINT_ANGULAR && servo_clamp(&g_joint[i], &a)) {
+            s_limit_hit = true;                            /* 越界钳位，T3 判据 */
+        }
+        s_tgt[i] = a;
+    }
+    if (profile > INTERP_S_CURVE) profile = INTERP_S_CURVE;
+    interp_plan(&s_ip, s_cmd, s_tgt, dur_ms, profile);
+}
+void ctrl_move_base(int16_t deg_dd)
+{
+    int16_t q[JOINT_COUNT];
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) q[i] = s_tgt[i];
+    q[JOINT_BASE] = deg_dd;
+    ctrl_move_to(q, 600u, INTERP_S_CURVE);
+}
+
 void ctrl_on_frame(const proto_msg_t *msg)
 {
     uint32_t now = bsp_millis();
@@ -648,17 +674,7 @@ void ctrl_on_frame(const proto_msg_t *msg)
         uint8_t  prof;
         if (!proto_parse_target(msg, q, &dur, &prof)) return;
         s_last_target_ms = now;
-        if (s_state == CTRL_FAULT || s_estop) return;      /* 故障态只认显式复位 */
-
-        for (uint8_t i = 0; i < JOINT_COUNT; i++) {
-            int16_t a = q[i];
-            if (g_joint[i].mode == JOINT_ANGULAR && servo_clamp(&g_joint[i], &a)) {
-                s_limit_hit = true;                        /* 越界钳位，T3 判据 */
-            }
-            s_tgt[i] = a;
-        }
-        if (prof > INTERP_S_CURVE) prof = INTERP_S_CURVE;
-        interp_plan(&s_ip, s_cmd, s_tgt, dur, prof);
+        ctrl_move_to(q, dur, prof);
         break;
     }
 
@@ -755,6 +771,11 @@ void ctrl_tick_1ms(void)
                 s_limit_hit = true;
             }
         }
+        /* 底座在时间模式下有自己的估算，覆盖插补写进来的中间值 */
+        if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS) {
+            s_cmd[JOINT_BASE] = (int16_t)s_timed_est;
+        }
+
         if (s_state == CTRL_HOMING && !interp_running(&s_ip) && s_base_settled) {
             s_state = CTRL_MANUAL;
         }

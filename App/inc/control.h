@@ -25,6 +25,12 @@ void ctrl_tick_1ms(void);
 
 ctrl_state_t ctrl_state(void);
 
+/* 本地下发目标角：等价于收到一帧 0x20。q 单位 0.1°。 */
+void ctrl_move_to(const int16_t q[4], uint16_t dur_ms, uint8_t profile);
+
+/* 只动底座：串口 b<角度> 用，单位 0.1°，其它三轴保持不动 */
+void ctrl_move_base(int16_t deg_dd);
+
 /* 目标是否曾经越界被钳位过（T3 的观察点，也是设计说明里要写的东西） */
 bool ctrl_limit_hit(void);
 

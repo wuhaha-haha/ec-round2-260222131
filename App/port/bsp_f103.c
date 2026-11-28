@@ -299,6 +299,18 @@ static void console_feed(char c)
     line[n] = '\0';
     n = 0;
 
+    if ((line[0] == 'b') || (line[0] == 'B')) {   /* b<角度>：只动底座 */
+        int32_t v = 0;
+        uint8_t k = 1;
+        while (line[k] >= '0' && line[k] <= '9') { v = v * 10 + (line[k] - '0'); k++; }
+        if (k > 1u) {
+            extern void ctrl_move_base(int16_t deg_dd);
+            ctrl_move_base((int16_t)(v * 10));
+            bsp_debug_printf("base -> %ld deg\r\n", (long)v);
+        }
+        return;
+    }
+
     if ((line[0] == 'z') || (line[0] == 'Z')) {   /* 当前位置定为零 */
         g_zero_req = true;
         bsp_debug_printf("zero requested\r\n");
