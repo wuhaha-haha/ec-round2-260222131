@@ -618,9 +618,9 @@ void ctrl_init(void)
 
     s_state      = CTRL_MANUAL;
     s_pitch      = 0;
-    s_mpu_required = bsp_mpu_init();      /* 探不到就不看门狗，先让机械臂能玩 */
+    s_mpu_required = MPU_ENABLE ? bsp_mpu_init() : false;      /* 探不到就不看门狗，先让机械臂能玩 */
     s_sensor_ok    = s_mpu_required;
-    bsp_debug_printf("mpu6050 : %s\r\n",
+    if (MPU_ENABLE) bsp_debug_printf("mpu6050 : %s\r\n",
                      s_mpu_required ? "present" : "absent (no pitch, no i2c watchdog)");
     s_limit_hit  = false;
     s_estop      = false;
@@ -738,7 +738,7 @@ void ctrl_tick_1ms(void)
     }
 
     /* ---- 2. MPU6050：20ms 采一次，带超时和恢复判定 ---- */
-    if (s_mpu_required && (uint32_t)(now - s_last_mpu_ms) >= SENSOR_PERIOD_MS) {
+    if (MPU_ENABLE && s_mpu_required && (uint32_t)(now - s_last_mpu_ms) >= SENSOR_PERIOD_MS) {
         s_last_mpu_ms = now;
         int16_t p;
         if (bsp_mpu_read_pitch(&p)) {
