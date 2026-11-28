@@ -74,10 +74,10 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  *   0 = I2C 版（SDA/SCL），挂在 PB6/PB7 上
  * 两种都输出 0~360° 的 12 位量，上层代码不用改。 */
 #define AS5600_IFACE_ADC     1
-/* 实测：底座转 90 度，ADC 只变 162 个计数 → 满圈约 648 个计数（只用了 16% 量程）。
- * 按 4096/648 放大，读数才和真实角度对上。换模块或改磁铁位置要重测。 */
+/* 1:1，不缩放。ADC 本来就用满 0~4095（实测能到 2258/4095）。
+ * 若以后换模块发现量程明显偏小，再改这两个数（NUM/DEN）。 */
 #define AS5600_RAW_GAIN_NUM  4096u
-#define AS5600_RAW_GAIN_DEN  648u
+#define AS5600_RAW_GAIN_DEN  4096u
 
 /* ---------------- 时间与频率 ---------------- */
 #define TIMEBASE_HZ        1000u   /* 控制节拍 1kHz，由 1ms 定时器驱动 */
