@@ -178,8 +178,12 @@ static uint16_t adc_read_raw(void)
 
 bool bsp_as5600_read(uint16_t *raw_12bit)
 {
-    /* OUT 脚电压线性对应 0~360°，12 位 ADC 正好复用原来的 12 位接口 */
-    *raw_12bit = adc_read_raw();
+    /* OUT 脚电压线性对应 0~360°，但实测只用了 ADC 的一小段量程：
+     * 转 90° 只变 162 个计数（满圈约 648），所以按 4096/648 放大回满量程。
+     * 放大后 1 个计数 ≈ 0.088°，和 12 位 I2C 版一致，上层不用改。 */
+    uint32_t v = (uint32_t)adc_read_raw() * AS5600_RAW_GAIN_NUM / AS5600_RAW_GAIN_DEN;
+    if (v > 4095u) v = 4095u;
+    *raw_12bit = (uint16_t)v;
     return true;
 }
 #else
