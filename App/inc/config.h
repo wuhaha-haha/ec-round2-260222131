@@ -66,7 +66,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_HOME_MODE      0
 #define BASE_TIMED_DRIVE_US 200u      /* 巡航偏移：远离死区，速度稳定（+200us = 1700us） */
 #define BASE_TIMED_HOME_US  120u     /* 回零时的慢速偏移 */
-#define BASE_DEG_PER_SEC    350.0f    /* 标定值：在 +200us 驱动量下是多少度/秒，用 p1700 实测 5 秒算出来 */
+#define BASE_DEG_PER_SEC    381.0f    /* 标定值：在 +200us 驱动量下是多少度/秒，用 p1700 实测 5 秒算出来 */
 #define BASE_TIMED_DEAD     50       /* 误差小于 5 度就不动 */
 #define BASE_HOME_TIMEOUT_MS 12000u  /* 找家最多转多久 */
 #define BASE_TIMED_INVERT   0        /* 发现 +角度 反而往负方向走，改 1 */
