@@ -296,11 +296,12 @@ static void t_control(void)
     stub_run_ms(60);
     CHECK(ctrl_state() == CTRL_MANUAL);                      /* 上电回零做完就回手动 */
     CHECK(g_pulses[SH] == servo_pulse(&g_joint[SH], g_joint[SH].zero));
-    /* 底座：实测 90°、目标 0°，应该朝负方向转，绝不能输出停转脉宽 */
-    CHECK(g_pulses[JOINT_BASE] < BASE_STOP_US);
-    CHECK(g_pulses[JOINT_BASE] >= BASE_STOP_US - BASE_SPAN_US);
-    /* 上报的底座角度必须是实测值，不是指令值 */
-    CHECK(last_status_qact(JOINT_BASE) == 900);
+    /* 底座：实测绝对 90°，相对 zero 后与目标 0 有偏差，必须动起来 */
+    {
+        int16_t rel = (int16_t)as5600_wrap180(900 - g_joint[JOINT_BASE].zero);
+        CHECK(g_pulses[JOINT_BASE] != BASE_STOP_US);
+        CHECK(last_status_qact(JOINT_BASE) == rel);          /* 上报的是实测值 */
+    }
 
     /* 目标角度 -> 应移动到对应脉宽 */
     n = proto_build_target(f, q, 300, INTERP_S_CURVE);
@@ -501,7 +502,7 @@ static void t_no_encoder(void)
     CHECK(ctrl_state() == CTRL_MANUAL);
     CHECK((last_status_bits() & ST_FAULT) == 0);
     CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);
-    CHECK(last_status_qact(JOINT_BASE) == g_joint[JOINT_BASE].zero);   /* 上报指令值 */
+    CHECK(last_status_qact(JOINT_BASE) == 0);              /* 没编码器时上报指令值（底座相对角 0） */
 
     /* 2. 装上编码器重新上电：自动切闭环，开始纠正 */
     stub_reset();

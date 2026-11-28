@@ -113,16 +113,23 @@ static void base_tick(uint32_t dt_ms)
         s_enc_ok = true;
         s_enc_bad = 0;
         if (s_enc_good < 255u) s_enc_good++;
-        s_base_prev  = s_base_angle;
-        s_base_angle = as5600_update(&s_enc, raw);
 
-        /* 诊断用：记录 ADC 原始计数的范围，能看出"没信号"还是"信号不动" */
         s_raw_cnt = raw;
         if (raw < s_raw_min) s_raw_min = raw;
         if (raw > s_raw_max) s_raw_max = raw;
 
-        float rate = (float)(s_base_angle - s_base_prev) * (1000.0f / (float)dt_ms);
-        s_base_rate += 0.3f * (rate - s_base_rate);      /* 一阶低通，别让量化噪声进微分项 */
+        /* 模拟输出在两端会饱和（接近 3.3V 时 ADC 恒为 4095，≈359.9°）。
+         * 这时不要把读数折成 0°，否则闭环以为"到零点了"而突然收手/反向。
+         * 饱和期间保持上一次角度，等转出饱和区再继续。 */
+        if (raw >= 4085u) {
+            /* 饱和：不更新角度，也不更新速度估计 */
+        } else {
+            s_base_prev  = s_base_angle;
+            s_base_angle = as5600_update(&s_enc, raw);
+
+            float rate = (float)(s_base_angle - s_base_prev) * (1000.0f / (float)dt_ms);
+            s_base_rate += 0.3f * (rate - s_base_rate);   /* 一阶低通，别让量化噪声进微分项 */
+        }
 
         if (s_fault_from_enc && s_enc_good >= 3u) {      /* 编码器回来 3 拍，自动退出故障 */
             s_fault_from_enc = false;
