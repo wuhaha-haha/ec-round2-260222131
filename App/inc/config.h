@@ -87,7 +87,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  * 不拖累其它三轴调试。周二装上编码器后重新上电即自动切闭环，无需改代码。 */
 #define BASE_ENCODER_AUTODETECT 0
 /* 标定用：串口每 0.5 秒打印一次底座实测角，标完改回 0 */
-#define DEBUG_BASE_ANGLE     1
+#define DEBUG_BASE_ANGLE     0
 
 /* AS5600 接口类型：
  *   1 = 模拟输出（OUT）版，只有 GND/+5V/OUT 三根线，用 ADC 读 PA1
