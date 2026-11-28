@@ -36,8 +36,8 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  * DEAD 一定要实测：给 1490/1510 看它动不动，动则死区小于该值。 */
 #define BASE_STOP_US        1500u
 #define BASE_DEAD_US        25u      /* 死区半宽（实测 1490/1510 看动不动） */
-#define BASE_DEAD_KICK_US   10u       /* 死区前馈额外多推的量，保证"想动就真动" */
-#define BASE_ERR_DEAD_DD    15       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
+#define BASE_DEAD_KICK_US   8u       /* 死区前馈额外多推的量，保证"想动就真动" */
+#define BASE_ERR_DEAD_DD    25       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
 #define BASE_SPAN_US        200u      /* 满速时脉宽相对 STOP 的偏移 */
 #define BASE_KP             0.30f     /* µs / 0.1°，远处用 */
 #define BASE_KP_NEAR        0.30f     /* 进入 10° 以内改用这个小增益，防冲过头 */
