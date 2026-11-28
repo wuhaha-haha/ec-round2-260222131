@@ -63,6 +63,7 @@ static bool        s_enc_required;    /* 开机探测到 AS5600 才要求它必�
 static bool        s_mpu_required;    /* 开机探测到 MPU6050 才要求它必须工作 */
 static uint32_t    s_last_base_ms;
 static uint32_t    s_last_tick_ms;
+static uint32_t    s_runaway_ms;
 static uint32_t    s_last_mpu_ms;
 
 static void apply_pwm(void)
@@ -187,6 +188,23 @@ static void base_tick(uint32_t dt_ms)
 
     int32_t err = sp - as5600_wrap180(s_base_angle - bcfg->zero);
     s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);
+
+    /* 跑飞保护：误差连续 1s 大于 90°，说明方向反了或舵机类型不对，
+     * 直接停输出并报故障，别让它一直顶着机械限位较劲。 */
+    if (err > 900 || err < -900) {
+        s_runaway_ms += dt_ms;
+        if (s_runaway_ms >= 1000u) {
+            s_state          = CTRL_FAULT;
+            s_fault_from_enc = true;
+            s_base_us        = BASE_STOP_US;
+            s_base_settled   = true;
+            base_ctrl_reset(&s_base, BASE_STOP_US);
+            interp_freeze(&s_ip, s_cmd);
+            return;
+        }
+    } else {
+        s_runaway_ms = 0;
+    }
 
     s_base_us = base_ctrl_step(&s_base, err, s_base_rate, ff, (float)dt_ms / 1000.0f);
 
@@ -373,11 +391,13 @@ void ctrl_tick_1ms(void)
     if (step > 20u) step = 20u;          /* 卡太久就截断，别一下跳到目标 */
     s_last_tick_ms = now;
 
-    /* ---- 1. 底座：按实际经过的时间跑 200Hz，节拍抖动也不会把 dt 算错 ---- */
+    /* ---- 1. 底座：只有连续旋转舵机才跑闭环；180° 舵机当普通角度轴走 ---- */
     uint32_t dt = now - s_last_base_ms;
     if (dt >= BASE_LOOP_MS) {
         s_last_base_ms = now;
-        base_tick(dt);
+        if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS) {
+            base_tick(dt);
+        }
     }
 
     /* ---- 2. MPU6050：20ms 采一次，带超时和恢复判定 ---- */
