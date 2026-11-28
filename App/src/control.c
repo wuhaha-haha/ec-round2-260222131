@@ -372,9 +372,9 @@ static void base_tick(uint32_t dt_ms)
         case 0:                                  /* 待命：误差够大才点一下 */
             if (ae > BASE_BURST_DEAD) {
                 /* 走这段该用多久：按 25°/s 估算，限幅 60~300ms */
-                uint32_t need = (uint32_t)(ae / 10) * 40u;   /* 1° ≈ 40ms */
-                if (need < 60u)  need = 60u;
-                if (need > 300u) need = 300u;
+                uint32_t need = (uint32_t)((float)ae * 100.0f / BASE_DEG_PER_SEC);   /* 按标定速度算 */
+                if (need < 25u)  need = 25u;
+                if (need > 250u) need = 250u;
 
                 dir        = (err > 0) ? 1 : -1;
                 dur_ms     = need;

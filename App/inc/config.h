@@ -64,16 +64,16 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 /* 回零方式：1 = 用 PB5 上的开关自动找家；0 = 不找家，上电认为当前就是 0，
  * 需要你先把底座摆到正前方；运行中随时发 z 回车可把当前位置定为零。 */
 #define BASE_HOME_MODE      0
-#define BASE_TIMED_DRIVE_US 50u      /* 巡航偏移：实测 p1550（+50us）时为 219.5 度/秒 */
+#define BASE_TIMED_DRIVE_US 200u      /* 巡航偏移：远离死区，速度稳定（+200us = 1700us） */
 #define BASE_TIMED_HOME_US  120u     /* 回零时的慢速偏移 */
-#define BASE_DEG_PER_SEC    198.5f    /* 标定值：带臂实测（空载 219.5 只作参考，装上机械臂后按实际调） */
+#define BASE_DEG_PER_SEC    350.0f    /* 标定值：在 +200us 驱动量下是多少度/秒，用 p1700 实测 5 秒算出来 */
 #define BASE_TIMED_DEAD     50       /* 误差小于 5 度就不动 */
 #define BASE_HOME_TIMEOUT_MS 12000u  /* 找家最多转多久 */
 #define BASE_TIMED_INVERT   0        /* 发现 +角度 反而往负方向走，改 1 */
-#define BASE_BURST_CTRL     1     /* 1 = 点动模式（默认，最稳）：走一小段→停→核对→再走 */
-#define BASE_BURST_DRIVE    140u  /* 点动时的脉宽偏移 */
-#define BASE_BURST_DEAD     50    /* 误差小于 5° 就不点 */
-#define BASE_BURST_SETTLE_MS 150u /* 每次点动后停多久再量 */
+#define BASE_BURST_CTRL     0     /* 1 = 点动模式（默认，最稳）：走一小段→停→核对→再走 */
+#define BASE_BURST_DRIVE    120u  /* 点动时的脉宽偏移 */
+#define BASE_BURST_DEAD     40    /* 误差小于 5° 就不点 */
+#define BASE_BURST_SETTLE_MS 200u /* 每次点动后停多久再量 */
 #define BASE_SIMPLE_CTRL    0
 #define BASE_SIMPLE_DEAD    50      /* 5° */
 #define BASE_SIMPLE_DRIVE   90u     /* 爬行驱动的脉宽偏移，µs */
