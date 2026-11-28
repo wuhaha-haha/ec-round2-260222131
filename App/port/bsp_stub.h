@@ -10,8 +10,7 @@ extern uint16_t g_pulses[4];
 extern uint32_t g_ms;
 extern bool     g_mpu_ok;
 extern int16_t  g_pitch;
-extern bool     g_enc_ok;
-extern uint16_t g_enc_raw;          /* AS5600 原始 12 位角度 */
+
 
 extern uint8_t  g_usb_buf[8192];
 extern uint32_t g_usb_len;

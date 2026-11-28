@@ -11,8 +11,6 @@ uint16_t g_pulses[4];
 uint32_t g_ms;
 bool     g_mpu_ok = true;
 int16_t  g_pitch  = 0;
-bool     g_enc_ok = true;
-uint16_t g_enc_raw = 0;
 
 uint8_t  g_usb_buf[8192];
 uint32_t g_usb_len;
@@ -24,8 +22,6 @@ void stub_reset(void)
     g_ms        = 0;
     g_mpu_ok    = true;
     g_pitch     = 123;
-    g_enc_ok    = true;
-    g_enc_raw   = 0;
     g_usb_len   = 0;
     g_usb_drops = 0;
     memset(g_usb_buf, 0, sizeof(g_usb_buf));

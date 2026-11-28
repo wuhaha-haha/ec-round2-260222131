@@ -289,8 +289,7 @@ static void t_control(void)
     const uint8_t SH = JOINT_SHOULDER;
 
     stub_reset();
-    g_enc_raw = 1024;                                        /* AS5600 读数 ≈ 90° */
-    ctrl_init();
+        ctrl_init();
     stub_run_ms(60);
     CHECK(ctrl_state() == CTRL_MANUAL);                      /* 上电回零做完就回手动 */
     CHECK(g_pulses[SH] == servo_pulse(&g_joint[SH], g_joint[SH].zero));
@@ -362,12 +361,12 @@ static void t_control(void)
 
 }
 
-/* --------------------------------------------------------- AS5600 展开 */
+/* ------------------------------------------ 没有 MPU 时也不能拖垮整机 */
 
 /* ------------------------------------------- 没装编码器时也不能拖垮整机 */
 static void t_no_mpu(void)
 {
-    /* 1. 开机没探测到 AS5600：不进故障，底座只停转，上报照常 */
+    /* 1. 上电默认：底座静止、状态上报照常 */
     stub_reset();
     ctrl_init();
     stub_run_ms(500);
