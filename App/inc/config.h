@@ -50,6 +50,8 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 /* 开机探测 AS5600：探到了就必须工作（掉了进故障）；没探到就退化成"底座只输出停转"，
  * 不拖累其它三轴调试。周二装上编码器后重新上电即自动切闭环，无需改代码。 */
 #define BASE_ENCODER_AUTODETECT 1
+/* 标定用：串口每 0.5 秒打印一次底座实测角，标完改回 0 */
+#define DEBUG_BASE_ANGLE     1
 
 /* ---------------- 时间与频率 ---------------- */
 #define TIMEBASE_HZ        1000u   /* 控制节拍 1kHz，由 1ms 定时器驱动 */

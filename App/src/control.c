@@ -78,7 +78,10 @@ static void apply_pwm(void)
 
 static void start_homing(void)
 {
-    for (uint8_t i = 0; i < JOINT_COUNT; i++) s_tgt[i] = g_joint[i].zero;
+    for (uint8_t i = 0; i < JOINT_COUNT; i++) {
+        /* 底座的角度是相对 zero 的，回零目标就是 0；其它轴回到各自的 zero */
+        s_tgt[i] = (g_joint[i].mode == JOINT_CONTINUOUS) ? 0 : g_joint[i].zero;
+    }
     interp_plan(&s_ip, s_cmd, s_tgt, 0u, INTERP_S_CURVE);
     s_state = CTRL_HOMING;
 }
@@ -138,6 +141,14 @@ static void base_tick(uint32_t dt_ms)
     }
 
     int32_t sp = s_cmd[JOINT_BASE];
+    const joint_cfg_t *bcfg = &g_joint[JOINT_BASE];
+
+    /* 底座有机械限位（转不到 ±180）：先把设定值夹进可用行程，
+     * 算误差时**不绕 ±180 的最短路径**——绕过去就撞结构了。 */
+    if (sp < bcfg->angle_min) sp = bcfg->angle_min;
+    if (sp > bcfg->angle_max) sp = bcfg->angle_max;
+    s_cmd[JOINT_BASE] = (int16_t)sp;
+
     float   ff = (float)(sp - s_base_sp_prev) * (1000.0f / (float)dt_ms);
     s_base_sp_prev = sp;
 
@@ -148,7 +159,7 @@ static void base_tick(uint32_t dt_ms)
         return;
     }
 
-    int32_t err = as5600_wrap180(sp - s_base_angle);
+    int32_t err = sp - as5600_wrap180(s_base_angle - bcfg->zero);
     s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);
 
     s_base_us = base_ctrl_step(&s_base, err, s_base_rate, ff, (float)dt_ms / 1000.0f);
@@ -188,8 +199,8 @@ void ctrl_init(void)
     uint32_t now = bsp_millis();
 
     for (uint8_t i = 0; i < JOINT_COUNT; i++) {
-        s_cmd[i]  = g_joint[i].zero;
-        s_tgt[i]  = g_joint[i].zero;
+        s_cmd[i]  = (g_joint[i].mode == JOINT_CONTINUOUS) ? 0 : g_joint[i].zero;
+        s_tgt[i]  = s_cmd[i];
         s_meas[i] = g_joint[i].zero;
     }
     memset(&s_ip, 0, sizeof(s_ip));
@@ -391,12 +402,31 @@ void ctrl_tick_1ms(void)
         s_next_status_ms = now + (1000u / STATUS_HZ);
         for (uint8_t i = 0; i < JOINT_COUNT; i++) s_meas[i] = s_cmd[i];
         if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS && s_enc_ok) {
-            s_meas[JOINT_BASE] = (int16_t)as5600_wrap180(s_base_angle);
+            s_meas[JOINT_BASE] = (int16_t)as5600_wrap180(s_base_angle - g_joint[JOINT_BASE].zero);
         }
         uint8_t  out[PROTO_MAX_FRAME];
         uint32_t n = proto_build_status(out, s_meas, s_tgt, s_pitch, build_status_bits(now));
         bsp_link_send(out, (uint16_t)n);
     }
+
+#if DEBUG_BASE_ANGLE
+    /* 标定用：每 0.5s 打一行，raw 是磁铁绝对角，rel 是相对 zero 的角度 */
+    {
+        static uint32_t dbg_ms;
+        if ((uint32_t)(now - dbg_ms) >= 500u) {
+            dbg_ms = now;
+            int32_t rawv = s_base_angle;
+            int32_t relv = as5600_wrap180(rawv - g_joint[JOINT_BASE].zero);
+            const char *rs = (rawv < 0) ? "-" : "";
+            const char *ls = (relv < 0) ? "-" : "";
+            int32_t ra = (rawv < 0) ? -rawv : rawv;
+            int32_t la = (relv < 0) ? -relv : relv;
+            bsp_debug_printf("base raw=%s%ld.%ld rel=%s%ld.%ld deg\r\n",
+                             rs, (long)(ra / 10), (long)(ra % 10),
+                             ls, (long)(la / 10), (long)(la % 10));
+        }
+    }
+#endif
 }
 
 ctrl_state_t ctrl_state(void) { return s_state; }
