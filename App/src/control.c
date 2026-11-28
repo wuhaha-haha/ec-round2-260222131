@@ -67,6 +67,7 @@ static uint32_t    s_runaway_ms;
 static uint16_t    s_raw_cnt;
 static uint16_t    s_raw_min = 4095u;
 static uint16_t    s_raw_max;
+static uint32_t    s_sat_ms;
 static uint32_t    s_last_mpu_ms;
 
 static void apply_pwm(void)
@@ -123,7 +124,9 @@ static void base_tick(uint32_t dt_ms)
          * 饱和期间保持上一次角度，等转出饱和区再继续。 */
         if (raw >= 4085u) {
             /* 饱和：不更新角度，也不更新速度估计 */
+            s_sat_ms += dt_ms;
         } else {
+            s_sat_ms = 0u;
             s_base_prev  = s_base_angle;
             s_base_angle = as5600_update(&s_enc, raw);
 
@@ -165,6 +168,15 @@ static void base_tick(uint32_t dt_ms)
             s_base_settled = true;
             return;
         }
+    }
+
+    /* 一直待在饱和区（≈359.9°，通常是顶到机械挡块）：停输出，别再较劲。
+     * 用手转出来后读数恢复，会自动继续。 */
+    if (s_sat_ms >= 800u) {
+        s_base_us      = BASE_STOP_US;
+        s_base_settled = true;
+        base_ctrl_reset(&s_base, BASE_STOP_US);
+        return;
     }
 
     int32_t sp = s_cmd[JOINT_BASE];

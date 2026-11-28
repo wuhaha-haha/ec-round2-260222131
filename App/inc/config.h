@@ -37,12 +37,12 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_STOP_US        1500u
 #define BASE_DEAD_US        25u      /* 死区半宽（实测 1490/1510 看动不动） */
 #define BASE_DEAD_KICK_US   5u       /* 死区前馈额外多推的量，保证"想动就真动" */
-#define BASE_ERR_DEAD_DD    15       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
+#define BASE_ERR_DEAD_DD    30       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
 #define BASE_SPAN_US        420u      /* 满速时脉宽相对 STOP 的偏移 */
 #define BASE_KP             1.00f     /* µs / 0.1° */
-#define BASE_KI             0.50f     /* µs / (0.1°·s) */
+#define BASE_KI             0.00f     /* µs / (0.1°·s) */
 #define BASE_KD             0.010f    /* µs / (0.1°/s) */
-#define BASE_KFF            0.22f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
+#define BASE_KFF            0.10f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
 #define BASE_SLEW_US_PER_S  40000.0f
 #define BASE_SETTLE_DD      15        /* 误差 ≤1.5° 且持续 100ms 算到位 */
 #define BASE_LOOP_MS        5u        /* 底座闭环 200Hz */
