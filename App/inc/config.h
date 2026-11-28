@@ -45,7 +45,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_KD             0.000f    /* µs / (0.1°/s) */
 #define BASE_KFF            0.00f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
 #define BASE_SLEW_US_PER_S  40000.0f
-#define BASE_SETTLE_DD      15        /* 误差 ≤1.5° 且持续 100ms 算到位 */
+#define BASE_SETTLE_DD      30        /* 误差 ≤1.5° 且持续 100ms 算到位 */
 #define BASE_LOOP_MS        5u        /* 底座闭环 200Hz */
 #define BASE_SENSOR_FAULT_MS 300u     /* 编码器连续读失败多久进故障 */
 /* 底座方向：装好后如果发 +角度它反而往负方向走（误差越走越大、顶住抽搐），改成 -1 */

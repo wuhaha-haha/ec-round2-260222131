@@ -227,7 +227,7 @@ static void base_tick(uint32_t dt_ms)
 #endif
 
     /* 实测角低通：磁铁偏心/模拟噪声会让读数抖，直接进误差就会让输出抖 */
-    s_meas_lpf += 0.30f * ((float)s_base_angle - s_meas_lpf);
+    s_meas_lpf += 0.12f * ((float)s_base_angle - s_meas_lpf);
 
     int32_t err = sp - as5600_wrap180((int32_t)s_meas_lpf - bcfg->zero);
     s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);

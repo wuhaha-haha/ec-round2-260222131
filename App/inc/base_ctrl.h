@@ -27,6 +27,7 @@ typedef struct {
     float slew_us_per_s;       /* 输出斜率限制 */
     uint16_t last_us;
     bool  driving;             /* 迟滞：出死区才动，进半死区才停 */
+    uint16_t over_cnt;         /* 误差连续超出死区的拍数，用来滤掉噪声尖峰 */
 } base_ctrl_t;
 
 void     base_ctrl_init(base_ctrl_t *c);
