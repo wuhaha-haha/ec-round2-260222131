@@ -143,6 +143,24 @@ static void base_tick(uint32_t dt_ms)
     int32_t sp = s_cmd[JOINT_BASE];
     const joint_cfg_t *bcfg = &g_joint[JOINT_BASE];
 
+#if (BASE_DISABLE == 2)
+    /* 扫描停转点：每 1.5s 换一档脉宽，串口打印。看到不转的那档就是真 STOP。 */
+    {
+        static uint32_t acc_ms;
+        static uint16_t sweep = 1440u;
+        acc_ms += dt_ms;
+        if (acc_ms >= 1500u) {
+            acc_ms = 0u;
+            sweep  = (uint16_t)(sweep + 10u);
+            if (sweep > 1560u) sweep = 1440u;
+            bsp_debug_printf("sweep stop=%u us\r\n", (unsigned)sweep);
+        }
+        s_base_us      = sweep;
+        s_base_settled = true;
+        return;
+    }
+#endif
+
     /* 底座有机械限位（转不到 ±180）：先把设定值夹进可用行程，
      * 算误差时**不绕 ±180 的最短路径**——绕过去就撞结构了。 */
     if (sp < bcfg->angle_min) sp = bcfg->angle_min;
