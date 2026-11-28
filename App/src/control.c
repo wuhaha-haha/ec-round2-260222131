@@ -68,6 +68,7 @@ static uint16_t    s_raw_cnt;
 static uint16_t    s_raw_min = 4095u;
 static uint16_t    s_raw_max;
 static uint32_t    s_sat_ms;
+static float       s_meas_lpf;
 static uint32_t    s_last_mpu_ms;
 
 static void apply_pwm(void)
@@ -224,7 +225,10 @@ static void base_tick(uint32_t dt_ms)
     return;
 #endif
 
-    int32_t err = sp - as5600_wrap180(s_base_angle - bcfg->zero);
+    /* 实测角低通：磁铁偏心/模拟噪声会让读数抖，直接进误差就会让输出抖 */
+    s_meas_lpf += 0.30f * ((float)s_base_angle - s_meas_lpf);
+
+    int32_t err = sp - as5600_wrap180((int32_t)s_meas_lpf - bcfg->zero);
     s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);
 
     /* 跑飞保护：误差连续 1s 大于 90°，说明方向反了或舵机类型不对，
@@ -353,6 +357,7 @@ void ctrl_init(void)
     s_base_angle   = g_joint[JOINT_BASE].zero;
     s_base_prev    = s_base_angle;
     s_base_sp_prev = s_base_angle;
+    s_meas_lpf     = (float)s_base_angle;
 
 #if BASE_ENCODER_AUTODETECT
     {
@@ -363,6 +368,7 @@ void ctrl_init(void)
             s_base_angle = as5600_update(&s_enc, raw);
             s_base_prev  = s_base_angle;
             s_base_sp_prev = s_base_angle;
+    s_meas_lpf     = (float)s_base_angle;
             s_enc_ok     = true;
 
 #if BASE_AUTOTUNE && !defined(HOST_TEST)
@@ -374,6 +380,7 @@ void ctrl_init(void)
                 s_base_angle   = as5600_update(&s_enc, raw);
                 s_base_prev    = s_base_angle;
                 s_base_sp_prev = s_base_angle;
+    s_meas_lpf     = (float)s_base_angle;
             }
 #endif
         }

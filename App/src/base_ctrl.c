@@ -45,9 +45,11 @@ uint16_t base_ctrl_step(base_ctrl_t *c, int32_t err_dd, float rate_ddps,
         return c->stop_us;
     }
 
-    /* PF + 微分抑制 + 速度前馈 */
+    /* PF + 微分抑制 + 速度前馈。接近目标（10° 内）改用小增益：
+     * 远处要快要力，近处必须慢，否则一到死区边缘就冲过头，形成来回摆。 */
+    float kp_use = (ae < 100) ? BASE_KP_NEAR : c->kp;
     float integ_new = c->integ + e * dt_s;
-    float u = c->kp * e + c->ki * integ_new
+    float u = kp_use * e + c->ki * integ_new
               - c->kd * rate_ddps + c->kff * ff_ddps;
 
     /* 死区前馈：只要决定要动，就先给出能克服死区的驱动量，否则永远卡在死区边缘 */
