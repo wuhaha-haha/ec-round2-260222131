@@ -23,8 +23,6 @@ bool bsp_mpu_init(void);
  * 绝不能阻塞到控制节拍断掉。 */
 bool bsp_mpu_read_pitch(int16_t *pitch_dd);
 
-/* 读 AS5600 原始 12 位角度（0~4095）。失败返回 false，同样不能阻塞。 */
-bool bsp_as5600_read(uint16_t *raw_12bit);
 
 /* ---------------- 链路层：USB CDC 与 USART1 双通道 ----------------
  * 同一条协议帧同时入两个发送队列，接收侧两条链路各自解析并交给同一个 ctrl_on_frame。
@@ -50,8 +48,6 @@ void bsp_uart_on_rx(const uint8_t *data, uint32_t len);
  * 返回 0 表示不覆盖（走闭环）。用来手找 360 舵机的真实停转点。 */
 uint16_t bsp_manual_base_pulse(void);
 
-/* 回零开关：一端 PB5、一端 GND（内部上拉）。压到返回 true。 */
-bool bsp_home_switch(void);
 
 /* 串口发 z 回车：请求把当前位置定为零（取一次即清） */
 bool bsp_zero_requested(void);

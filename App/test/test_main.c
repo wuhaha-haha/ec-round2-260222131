@@ -7,8 +7,6 @@
 #include <string.h>
 #include <math.h>
 
-#include "as5600.h"
-#include "base_ctrl.h"
 #include "bsp_stub.h"
 #include "config.h"
 #include "control.h"
@@ -362,175 +360,24 @@ static void t_control(void)
     }
 #endif
 
-    /* 编码器掉线用例只在编码器方案下有意义；无编码器方案见 t_no_encoder */
-#if !BASE_TIMED_CTRL
-    {
-        g_enc_ok = false;
-        stub_run_ms(400);
-        CHECK(ctrl_state() == CTRL_FAULT);
-        CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);
-
-        g_enc_ok = true;
-        stub_run_ms(100);
-        CHECK(ctrl_state() == CTRL_MANUAL);
-    }
-#endif
 }
 
 /* --------------------------------------------------------- AS5600 展开 */
-static void t_as5600(void)
-{
-    as5600_t s;
-
-    as5600_init(&s);
-    CHECK(as5600_update(&s, 1024) == 900);                  /* 1024/4096*360° = 90° */
-
-    /* 跨 0 点：4090 -> 30 应该往前走 36 个 0.1°，不是倒退 4060 */
-    as5600_init(&s);
-    int32_t a0 = as5600_update(&s, 4090);
-    int32_t a1 = as5600_update(&s, 30);
-    CHECK(a1 > a0);
-    /* 36 个 raw 计数 = 3.16°，量化后应为 31~32 个 0.1° */
-    CHECK((a1 - a0) >= 30 && (a1 - a0) <= 33);
-    CHECK(as5600_wrap180(a1) == 26);                        /* 3626 -> 26 */
-
-    /* 反向跨 0 点 */
-    as5600_init(&s);
-    as5600_update(&s, 30);
-    int32_t b1 = as5600_update(&s, 4090);
-    CHECK(b1 < 0);
-
-    /* 折角 */
-    CHECK(as5600_wrap180(0) == 0);
-    CHECK(as5600_wrap180(1800) == -1800);
-    CHECK(as5600_wrap180(1900) == -1700);
-    CHECK(as5600_wrap180(-1900) == 1700);
-    CHECK(as5600_wrap180(3500) == -100);                    /* 走最短路径 */
-
-    /* 任意时刻可以置零 */
-    as5600_init(&s);
-    as5600_update(&s, 2048);                                /* 180° */
-    as5600_set_zero(&s);
-    CHECK(as5600_angle(&s) == 0);
-}
-
-/* --------------------------------------------- 360° 底座闭环（含舵机模型） */
-
-/* 被控对象模型：死区内不动；死区外转速与偏离 STOP 的脉宽成正比，满速 180°/s */
-static float sim_speed_dps(uint16_t pulse)
-{
-    int32_t u  = (int32_t)pulse - (int32_t)BASE_STOP_US;
-    int32_t au = (u >= 0) ? u : -u;
-    if (au <= (int32_t)BASE_DEAD_US) return 0.0f;
-    float frac = (float)(au - (int32_t)BASE_DEAD_US) /
-                 (float)(BASE_SPAN_US - BASE_DEAD_US);
-    return (u > 0 ? 1.0f : -1.0f) * frac * 180.0f;
-}
-static void t_base_sim(void)
-{
-    base_ctrl_t c;
-    base_ctrl_init(&c);
-
-    float angle_dd  = 0.0f;        /* 0.1° */
-    float speed_dps = 0.0f;        /* °/s */
-    const float dt  = (float)BASE_LOOP_MS / 1000.0f;
-    const int32_t target = 900;    /* 转 90° */
-    float max_over = 0.0f;
-    int   settle_ms = -1;
-    int   sign_changes = 0;
-    int   last_sign = 0;
-
-    for (int t = 0; t < 4000; t += (int)BASE_LOOP_MS) {
-        int32_t err = as5600_wrap180(target - (int32_t)angle_dd);
-        uint16_t pulse = base_ctrl_step(&c, err, speed_dps * 10.0f, 0.0f, dt);
-
-        /* 舵机模型：死区内不动，死区外速度与偏离 STOP 成正比，满速 180°/s */
-        speed_dps = sim_speed_dps(pulse);
-        angle_dd += speed_dps * 10.0f * dt;
-
-        if (angle_dd - (float)target > max_over) max_over = angle_dd - (float)target;
-        if (settle_ms < 0 && fabsf(angle_dd - (float)target) <= (float)BASE_SETTLE_DD) {
-            settle_ms = t;
-        }
-        int sgn = (err > 0) ? 1 : ((err < 0) ? -1 : 0);
-        if (sgn != 0 && last_sign != 0 && sgn != last_sign) sign_changes++;
-        if (sgn != 0) last_sign = sgn;
-    }
-
-    float final_err = fabsf(angle_dd - (float)target);
-    printf("  底座闭环仿真：到位 %d ms，稳态误差 %.2f°，过冲 %.2f°，换向 %d 次\n",
-           settle_ms, final_err / 10.0f, max_over / 10.0f, sign_changes);
-    CHECK(settle_ms >= 0);
-    CHECK(settle_ms < 4000);
-    CHECK(final_err <= (float)BASE_SETTLE_DD);
-    CHECK(max_over <= 60.0f);                               /* 过冲 ≤6° */
-    CHECK(sign_changes <= 12);                              /* 不许来回抖成极限环 */
-
-    /* 走最短路径：当前 340°，目标 10°，应该倒着走 30°，而不是正着绕 330° */
-    base_ctrl_reset(&c, BASE_STOP_US);
-    int32_t err = as5600_wrap180(100 - 3400);
-    CHECK(err == 300);
-
-    /* 跟随测试：设定值以 30°/s 匀速走，带前馈后跟随误差应该压得很小
-     * （T2 要求各轴同时到位，底座靠这个前馈才不会拖后腿） */
-    {
-        float ang = 0.0f, sp = 0.0f, spd = 0.0f;
-        float max_err = 0.0f;
-        base_ctrl_reset(&c, BASE_STOP_US);
-
-        for (int t = 0; t < 2000; t += (int)BASE_LOOP_MS) {
-            sp += 300.0f * dt;                      /* 30°/s = 3.0 单位/ms */
-            int32_t e = as5600_wrap180((int32_t)sp - (int32_t)ang);
-            uint16_t pulse = base_ctrl_step(&c, e, spd * 10.0f, 300.0f, dt);
-            spd = sim_speed_dps(pulse);
-            ang += spd * 10.0f * dt;
-
-            if (t > 500 && fabsf((float)e) > max_err) max_err = fabsf((float)e);
-        }
-        printf("  底座跟随仿真：30°/s 匀速时最大跟随误差 %.2f°\n", max_err / 10.0f);
-        CHECK(max_err <= 120.0f);                   /* 12° 以内（低增益阶段慢） */
-    }
-}
 
 /* ------------------------------------------- 没装编码器时也不能拖垮整机 */
-static void t_no_encoder(void)
+static void t_no_mpu(void)
 {
     /* 1. 开机没探测到 AS5600：不进故障，底座只停转，上报照常 */
     stub_reset();
-    g_enc_ok = false;
     ctrl_init();
     stub_run_ms(500);
     CHECK(ctrl_state() == CTRL_MANUAL);
     CHECK((last_status_bits() & ST_FAULT) == 0);
-#if BASE_TIMED_CTRL
-    CHECK(g_pulses[JOINT_BASE] <= BASE_STOP_US);          /* 正在回零：朝一个方向慢转 */
-#else
     CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);
-#endif
     CHECK(last_status_qact(JOINT_BASE) == 0);              /* 没编码器时上报指令值（底座相对角 0） */
-
-    /* 2. 装上编码器重新上电：自动切闭环，开始纠正 */
-    stub_reset();
-    g_enc_ok  = true;
-    g_enc_raw = 1024;                                                  /* 约 90° */
-    ctrl_init();
-    stub_run_ms(60);
-#if !BASE_TIMED_CTRL
-    CHECK(g_pulses[JOINT_BASE] != BASE_STOP_US);
-#else
-    CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);   /* 无编码器：目标 0、估计 0，不该动 */
-#endif
-
-    /* 3. 之后编码器再掉线，就必须进故障了（仅编码器方案） */
-#if !BASE_TIMED_CTRL
-    g_enc_ok = false;
-    stub_run_ms(400);
-    CHECK(ctrl_state() == CTRL_FAULT);
-#endif
 
     /* 4. 开机就没有 MPU6050：也不能进故障，机械臂要能动 */
     stub_reset();
-    g_enc_ok = true;
     g_mpu_ok = false;
     ctrl_init();
     {
@@ -555,10 +402,8 @@ int main(void)
     t_servo();
     t_interp();
     t_ring();
-    t_as5600();
-    t_base_sim();
     t_control();
-    t_no_encoder();
+    t_no_mpu();
 
     printf("\n检查项 %d 个，失败 %d 个 -> %s\n", g_check, g_fail, g_fail ? "不通过" : "全部通过");
     return g_fail ? 1 : 0;

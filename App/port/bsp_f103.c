@@ -137,70 +137,6 @@ bool bsp_mpu_read_pitch(int16_t *pitch_dd)
     return true;
 }
 
-#if AS5600_IFACE_ADC
-/* ---------------- 模拟输出（OUT）版 AS5600：ADC1_IN1(PA1) 寄存器直读 ----------------
- * 工程里没启用 HAL 的 ADC 模块（.ioc 也没配 ADC），这里直接操作寄存器，
- * 既不用改 CubeMX 配置，也省 Flash。 */
-
-static void adc_init_once(void)
-{
-    GPIO_InitTypeDef g = {0};
-
-    __HAL_RCC_ADC1_CLK_ENABLE();
-    __HAL_RCC_GPIOA_CLK_ENABLE();
-
-    g.Pin  = GPIO_PIN_1;                 /* PA1 = ADC1_IN1 */
-    g.Mode = GPIO_MODE_ANALOG;
-    HAL_GPIO_Init(GPIOA, &g);
-
-    /* ADC 时钟 = PCLK2/6 = 12MHz（F103 上限 14MHz） */
-    RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_ADCPRE) | RCC_CFGR_ADCPRE_DIV6;
-
-    ADC1->CR1 = 0;
-    ADC1->CR2 = ADC_CR2_ADON;            /* 上电 */
-
-    ADC1->CR2 |= ADC_CR2_RSTCAL;         /* 复位校准 */
-    while ((ADC1->CR2 & ADC_CR2_RSTCAL) != 0u) { }
-    ADC1->CR2 |= ADC_CR2_CAL;            /* 开始校准 */
-    while ((ADC1->CR2 & ADC_CR2_CAL) != 0u) { }
-
-    ADC1->SMPR2 = (ADC1->SMPR2 & ~(7u << 3)) | (4u << 3);  /* 通道 1：71.5 周期 */
-    ADC1->SQR1 = 0;                      /* 规则组 1 个转换 */
-    ADC1->SQR3 = 1u;                     /* 第 1 个转换 = 通道 1 */
-}
-
-static uint16_t adc_read_raw(void)
-{
-    uint32_t guard = 20000u;
-
-    ADC1->CR2 |= ADC_CR2_ADON;           /* F1：再次写 ADON 即启动一次转换 */
-    while ((ADC1->SR & ADC_SR_EOC) == 0u && --guard != 0u) { }
-    if (guard == 0u) return 0u;
-    return (uint16_t)(ADC1->DR & 0x0FFFu);
-}
-
-bool bsp_as5600_read(uint16_t *raw_12bit)
-{
-    /* OUT 脚电压线性对应 0~360°，但实测只用了 ADC 的一小段量程：
-     * 转 90° 只变 162 个计数（满圈约 648），所以按 4096/648 放大回满量程。
-     * 放大后 1 个计数 ≈ 0.088°，和 12 位 I2C 版一致，上层不用改。 */
-    uint32_t v = (uint32_t)adc_read_raw() * AS5600_RAW_GAIN_NUM / AS5600_RAW_GAIN_DEN;
-    if (v > 4095u) v = 4095u;
-    *raw_12bit = (uint16_t)v;
-    return true;
-}
-#else
-bool bsp_as5600_read(uint16_t *raw_12bit)
-{
-    uint8_t b[2];
-    if (HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(0x36u << 1), 0x0Eu,
-                         I2C_MEMADD_SIZE_8BIT, b, 2u, I2C_TIMEOUT_MS) != HAL_OK) {
-        return false;
-    }
-    *raw_12bit = (uint16_t)(((uint16_t)(b[0] & 0x0Fu) << 8) | b[1]);
-    return true;
-}
-#endif
 
 /* ------------------------------------------------------------- USB CDC */
 
@@ -424,24 +360,11 @@ void bsp_init(void)
         }
     }
 
-#if AS5600_IFACE_ADC
-    adc_init_once();
-#endif
 
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_4);
-
-    /* 回零开关 PB5：上拉输入，压到 GND 为低 */
-    {
-        GPIO_InitTypeDef g = {0};
-        __HAL_RCC_GPIOB_CLK_ENABLE();
-        g.Pin  = GPIO_PIN_5;
-        g.Mode = GPIO_MODE_INPUT;
-        g.Pull = GPIO_PULLUP;
-        HAL_GPIO_Init(GPIOB, &g);
-    }
 
     /* USART1 接收中断：CubeMX 里没开 NVIC，这里补上 */
     HAL_NVIC_SetPriority(USART1_IRQn, 2, 0);
@@ -458,11 +381,6 @@ void bsp_init(void)
 
 uint32_t bsp_millis(void) { return HAL_GetTick(); }
 
-/* 回零开关：PB5 上拉，压到 GND 为低 */
-bool bsp_home_switch(void)
-{
-    return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == GPIO_PIN_RESET;
-}
 
 void bsp_led_set(bool on)
 {

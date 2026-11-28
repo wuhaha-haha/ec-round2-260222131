@@ -56,13 +56,6 @@ bool bsp_mpu_read_pitch(int16_t *pitch_dd)
     return true;
 }
 
-bool bsp_as5600_read(uint16_t *raw_12bit)
-{
-    if (!g_enc_ok) return false;
-    *raw_12bit = g_enc_raw;
-    return true;
-}
-
 int bsp_usb_send(const uint8_t *data, uint16_t len)
 {
     if (g_usb_len + len > sizeof(g_usb_buf)) { g_usb_drops++; return -1; }
@@ -83,7 +76,6 @@ uint16_t bsp_manual_base_pulse(void) { return 0u; }
 void bsp_usb_poll(void) {}
 
 void bsp_led_set(bool on) { (void)on; }
-bool bsp_home_switch(void) { return false; }
 bool bsp_zero_requested(void) { return false; }
 bool bsp_key_pressed(void) { return false; }
 

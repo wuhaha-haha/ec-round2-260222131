@@ -52,8 +52,6 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/App/src/protocol.c
     ${CMAKE_SOURCE_DIR}/App/src/servo_map.c
     ${CMAKE_SOURCE_DIR}/App/src/interp.c
-    ${CMAKE_SOURCE_DIR}/App/src/as5600.c
-    ${CMAKE_SOURCE_DIR}/App/src/base_ctrl.c
     ${CMAKE_SOURCE_DIR}/App/src/tx_ring.c
     ${CMAKE_SOURCE_DIR}/App/src/control.c
     ${CMAKE_SOURCE_DIR}/App/port/bsp_f103.c
