@@ -50,9 +50,21 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_SENSOR_FAULT_MS 300u     /* 编码器连续读失败多久进故障 */
 /* 底座方向：装好后如果发 +角度它反而往负方向走（误差越走越大、顶住抽搐），改成 -1 */
 #define BASE_DIR            1        /* 初始方向；下面会自动判一次并覆盖 */
-#define BASE_AUTODIR        1        /* 开机自动判方向（两边各试一次） */
+#define BASE_AUTODIR        0        /* 开机自动判方向（两边各试一次） */
 /* 1 = 爬行模式：只在误差 >5° 时给一个固定小速度，进 5° 就停。不会摆，但慢、停位约 5°。
  * 0 = PI 闭环（快、准，但容易摆）。 */
+/* ============ 底座：无编码器方案（回零开关 + 时间推算） ============
+ * 360 度连续舵机没有位置反馈，AS5600 又不可靠。改用：
+ *   上电先慢慢转，直到压到回零开关 -> 角度清零
+ *   之后按"脉宽 与 转速"的标定值，用时间推算角度
+ * 需要接一个开关：一端 PB5，另一端 GND（内部上拉，压到为低）。 */
+#define BASE_TIMED_CTRL     1
+#define BASE_TIMED_DRIVE_US 160u     /* 巡航时的脉宽偏移，越大越快 */
+#define BASE_TIMED_HOME_US  120u     /* 回零时的慢速偏移 */
+#define BASE_DEG_PER_SEC    25.0f    /* 标定值：驱动 BASE_TIMED_DRIVE_US 时约多少度每秒 */
+#define BASE_TIMED_DEAD     50       /* 误差小于 5 度就不动 */
+#define BASE_HOME_TIMEOUT_MS 12000u  /* 找家最多转多久 */
+#define BASE_TIMED_INVERT   0        /* 发现 +角度 反而往负方向走，改 1 */
 #define BASE_BURST_CTRL     1     /* 1 = 点动模式（默认，最稳）：走一小段→停→核对→再走 */
 #define BASE_BURST_DRIVE    140u  /* 点动时的脉宽偏移 */
 #define BASE_BURST_DEAD     50    /* 误差小于 5° 就不点 */
@@ -69,7 +81,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_DISABLE        0
 /* 开机探测 AS5600：探到了就必须工作（掉了进故障）；没探到就退化成"底座只输出停转"，
  * 不拖累其它三轴调试。周二装上编码器后重新上电即自动切闭环，无需改代码。 */
-#define BASE_ENCODER_AUTODETECT 1
+#define BASE_ENCODER_AUTODETECT 0
 /* 标定用：串口每 0.5 秒打印一次底座实测角，标完改回 0 */
 #define DEBUG_BASE_ANGLE     1
 

@@ -296,12 +296,9 @@ static void t_control(void)
     stub_run_ms(60);
     CHECK(ctrl_state() == CTRL_MANUAL);                      /* 上电回零做完就回手动 */
     CHECK(g_pulses[SH] == servo_pulse(&g_joint[SH], g_joint[SH].zero));
-    /* 底座：实测绝对 90°，相对 zero 后与目标 0 有偏差，必须动起来 */
-    {
-        int16_t rel = (int16_t)as5600_wrap180(900 - g_joint[JOINT_BASE].zero);
-        CHECK(g_pulses[JOINT_BASE] != BASE_STOP_US);
-        CHECK(last_status_qact(JOINT_BASE) == rel);          /* 上报的是实测值 */
-    }
+    /* 底座：无编码器时按时间推算，这里只查它没乱动 */
+    CHECK(g_pulses[JOINT_BASE] <= BASE_STOP_US + BASE_TIMED_DRIVE_US);
+    CHECK(last_status_qact(JOINT_BASE) == 0);
 
     /* 目标角度 -> 应移动到对应脉宽 */
     n = proto_build_target(f, q, 300, INTERP_S_CURVE);
@@ -363,7 +360,8 @@ static void t_control(void)
         CHECK((last_status_bits() & ST_FAULT) == 0);
     }
 
-    /* AS5600 掉线：300ms 就进故障（底座没有位置反馈必须停），恢复 3 拍后自动回手动 */
+    /* 编码器掉线用例只在编码器方案下有意义；无编码器方案见 t_no_encoder */
+#if !BASE_TIMED_CTRL
     {
         g_enc_ok = false;
         stub_run_ms(400);
@@ -374,6 +372,7 @@ static void t_control(void)
         stub_run_ms(100);
         CHECK(ctrl_state() == CTRL_MANUAL);
     }
+#endif
 }
 
 /* --------------------------------------------------------- AS5600 展开 */
@@ -501,7 +500,11 @@ static void t_no_encoder(void)
     stub_run_ms(500);
     CHECK(ctrl_state() == CTRL_MANUAL);
     CHECK((last_status_bits() & ST_FAULT) == 0);
+#if BASE_TIMED_CTRL
+    CHECK(g_pulses[JOINT_BASE] <= BASE_STOP_US);          /* 正在回零：朝一个方向慢转 */
+#else
     CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);
+#endif
     CHECK(last_status_qact(JOINT_BASE) == 0);              /* 没编码器时上报指令值（底座相对角 0） */
 
     /* 2. 装上编码器重新上电：自动切闭环，开始纠正 */
@@ -512,10 +515,12 @@ static void t_no_encoder(void)
     stub_run_ms(60);
     CHECK(g_pulses[JOINT_BASE] != BASE_STOP_US);
 
-    /* 3. 之后编码器再掉线，就必须进故障了（探到了就得负责） */
+    /* 3. 之后编码器再掉线，就必须进故障了（仅编码器方案） */
+#if !BASE_TIMED_CTRL
     g_enc_ok = false;
     stub_run_ms(400);
     CHECK(ctrl_state() == CTRL_FAULT);
+#endif
 
     /* 4. 开机就没有 MPU6050：也不能进故障，机械臂要能动 */
     stub_reset();

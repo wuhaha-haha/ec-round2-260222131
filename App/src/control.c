@@ -112,6 +112,78 @@ static void base_tick(uint32_t dt_ms)
 {
     uint16_t raw;
 
+#if BASE_TIMED_CTRL
+    {
+        /* 无编码器：回零开关 + 时间推算。见 config.h 的 BASE_TIMED_* */
+        static uint8_t  hm_state;     /* 0 未回零 1 找家中 2 就绪 */
+        static uint32_t hm_ms;
+        static int32_t  est_dd;       /* 估算角度，0.1° */
+        static uint32_t mv_ms;
+        static uint32_t mv_dur;
+        static int8_t   mv_dir;
+
+        /* 急停/故障：立即停转，不再推算 */
+        if (s_state == CTRL_FAULT || s_estop) {
+            s_base_us      = BASE_STOP_US;
+            s_base_settled = true;
+            return;
+        }
+
+        if (hm_state != 2u) {
+            hm_ms += dt_ms;
+            if (bsp_home_switch()) {
+                est_dd  = 0;
+                hm_state = 2u;
+                s_base_us = BASE_STOP_US;
+                bsp_debug_printf("base homed\r\n");
+            } else if (hm_ms >= BASE_HOME_TIMEOUT_MS) {
+                est_dd  = 0;
+                hm_state = 2u;
+                s_base_us = BASE_STOP_US;
+                bsp_debug_printf("base home timeout -> 0\r\n");
+            } else {
+                s_base_us = (uint16_t)(BASE_STOP_US - BASE_TIMED_HOME_US);
+            }
+            s_base_settled = (hm_state == 2u);
+            return;
+        }
+
+        int32_t sp = s_cmd[JOINT_BASE];
+        if (sp < g_joint[JOINT_BASE].angle_min) sp = g_joint[JOINT_BASE].angle_min;
+        if (sp > g_joint[JOINT_BASE].angle_max) sp = g_joint[JOINT_BASE].angle_max;
+        s_cmd[JOINT_BASE] = (int16_t)sp;
+
+        if (mv_ms < mv_dur) {                 /* 正在走 */
+            mv_ms += dt_ms;
+            /* 25°/s = 250 个 0.1°/s = 每毫秒 0.25 个 0.1°；这里按 1ms 累加一次 */
+            est_dd += mv_dir * (int32_t)(BASE_DEG_PER_SEC / 4.0f + 0.5f);
+            s_base_us = (mv_dir > 0) ? (uint16_t)(BASE_STOP_US + BASE_TIMED_DRIVE_US)
+                                     : (uint16_t)(BASE_STOP_US - BASE_TIMED_DRIVE_US);
+            s_base_settled = false;
+            return;
+        }
+
+        s_base_us = BASE_STOP_US;
+
+        int32_t err = sp - est_dd;
+        if (err > BASE_TIMED_DEAD || err < -BASE_TIMED_DEAD) {
+            int32_t a = (err > 0) ? err : -err;      /* 0.1° */
+            mv_dir = (err > 0) ? 1 : -1;
+            if (BASE_TIMED_INVERT) mv_dir = (int8_t)-mv_dir;
+
+            /* 25°/s：1° 走 40ms，所以 a 个 0.1° 走 a*4 毫秒 */
+            mv_dur = (uint32_t)(a * 4);
+            if (mv_dur < 60u)   mv_dur = 60u;
+            if (mv_dur > 2000u) mv_dur = 2000u;
+            mv_ms = 0u;
+            s_base_settled = false;
+        } else {
+            s_base_settled = true;
+        }
+        return;
+    }
+#endif
+
     if (bsp_as5600_read(&raw)) {
         s_enc_ok = true;
         s_enc_bad = 0;

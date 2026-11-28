@@ -83,6 +83,7 @@ uint16_t bsp_manual_base_pulse(void) { return 0u; }
 void bsp_usb_poll(void) {}
 
 void bsp_led_set(bool on) { (void)on; }
+bool bsp_home_switch(void) { return false; }
 bool bsp_key_pressed(void) { return false; }
 
 void bsp_debug_printf(const char *fmt, ...)

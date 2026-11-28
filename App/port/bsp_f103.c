@@ -366,6 +366,16 @@ void bsp_init(void)
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_4);
 
+    /* 回零开关 PB5：上拉输入，压到 GND 为低 */
+    {
+        GPIO_InitTypeDef g = {0};
+        __HAL_RCC_GPIOB_CLK_ENABLE();
+        g.Pin  = GPIO_PIN_5;
+        g.Mode = GPIO_MODE_INPUT;
+        g.Pull = GPIO_PULLUP;
+        HAL_GPIO_Init(GPIOB, &g);
+    }
+
     /* USART1 接收中断：CubeMX 里没开 NVIC，这里补上 */
     HAL_NVIC_SetPriority(USART1_IRQn, 2, 0);
     HAL_NVIC_EnableIRQ(USART1_IRQn);
@@ -380,6 +390,12 @@ void bsp_init(void)
 }
 
 uint32_t bsp_millis(void) { return HAL_GetTick(); }
+
+/* 回零开关：PB5 上拉，压到 GND 为低 */
+bool bsp_home_switch(void)
+{
+    return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_5) == GPIO_PIN_RESET;
+}
 
 void bsp_led_set(bool on)
 {

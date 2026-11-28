@@ -50,6 +50,9 @@ void bsp_uart_on_rx(const uint8_t *data, uint32_t len);
  * 返回 0 表示不覆盖（走闭环）。用来手找 360 舵机的真实停转点。 */
 uint16_t bsp_manual_base_pulse(void);
 
+/* 回零开关：一端 PB5、一端 GND（内部上拉）。压到返回 true。 */
+bool bsp_home_switch(void);
+
 void bsp_led_set(bool on);
 bool bsp_key_pressed(void);
 
