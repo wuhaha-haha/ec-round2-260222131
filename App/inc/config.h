@@ -70,7 +70,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_TIMED_DEAD     50
 /* 启动补偿：舵机从静止到全速要几十毫秒，这段几乎不转。
  * 短距离全靠它补，长距离影响很小。实测偏短就加大，偏长就减小。 */
-#define BASE_START_MS       60       /* 启动补偿毫秒数：短距离偏短就加大，偏长就减小 */
+#define BASE_START_MS       21       /* 启动补偿毫秒数：短距离偏短就加大，偏长就减小 */
 #define BASE_HOME_TIMEOUT_MS 12000u  /* 找家最多转多久 */
 #define BASE_TIMED_INVERT   0        /* 发现 +角度 反而往负方向走，改 1 */
 #define BASE_BURST_CTRL     0     /* 1 = 点动模式（默认，最稳）：走一小段→停→核对→再走 */
