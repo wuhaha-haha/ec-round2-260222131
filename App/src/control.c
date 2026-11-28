@@ -130,6 +130,7 @@ static void base_tick(uint32_t dt_ms)
         }
 
         if (hm_state != 2u) {
+#if BASE_HOME_MODE
             hm_ms += dt_ms;
             if (bsp_home_switch()) {
                 est_dd  = 0;
@@ -144,8 +145,21 @@ static void base_tick(uint32_t dt_ms)
             } else {
                 s_base_us = (uint16_t)(BASE_STOP_US - BASE_TIMED_HOME_US);
             }
+#else
+            /* 没装开关：上电不动作，认为当前就在 0 位。 */
+            est_dd   = 0;
+            hm_state = 2u;
+            s_base_us = BASE_STOP_US;
+            bsp_debug_printf("base zero = power-on position\r\n");
+#endif
             s_base_settled = (hm_state == 2u);
             return;
+        }
+
+        /* 串口发 z：把当前位置定为零，随时可用 */
+        if (bsp_zero_requested()) {
+            est_dd = 0;
+            bsp_debug_printf("base zero = current\r\n");
         }
 
         int32_t sp = s_cmd[JOINT_BASE];

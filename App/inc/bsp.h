@@ -53,6 +53,9 @@ uint16_t bsp_manual_base_pulse(void);
 /* 回零开关：一端 PB5、一端 GND（内部上拉）。压到返回 true。 */
 bool bsp_home_switch(void);
 
+/* 串口发 z 回车：请求把当前位置定为零（取一次即清） */
+bool bsp_zero_requested(void);
+
 void bsp_led_set(bool on);
 bool bsp_key_pressed(void);
 

@@ -59,6 +59,9 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  *   之后按"脉宽 与 转速"的标定值，用时间推算角度
  * 需要接一个开关：一端 PB5，另一端 GND（内部上拉，压到为低）。 */
 #define BASE_TIMED_CTRL     1
+/* 回零方式：1 = 用 PB5 上的开关自动找家；0 = 不找家，上电认为当前就是 0，
+ * 需要你先把底座摆到正前方；运行中随时发 z 回车可把当前位置定为零。 */
+#define BASE_HOME_MODE      0
 #define BASE_TIMED_DRIVE_US 160u     /* 巡航时的脉宽偏移，越大越快 */
 #define BASE_TIMED_HOME_US  120u     /* 回零时的慢速偏移 */
 #define BASE_DEG_PER_SEC    25.0f    /* 标定值：驱动 BASE_TIMED_DRIVE_US 时约多少度每秒 */

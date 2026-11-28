@@ -276,6 +276,15 @@ static uint16_t g_manual_us;
 
 uint16_t bsp_manual_base_pulse(void) { return g_manual_us; }
 
+static bool g_zero_req;
+
+bool bsp_zero_requested(void)
+{
+    if (!g_zero_req) return false;
+    g_zero_req = false;
+    return true;
+}
+
 static void console_feed(char c)
 {
     static char line[16];
@@ -289,6 +298,12 @@ static void console_feed(char c)
     }
     line[n] = '\0';
     n = 0;
+
+    if ((line[0] == 'z') || (line[0] == 'Z')) {   /* 当前位置定为零 */
+        g_zero_req = true;
+        bsp_debug_printf("zero requested\r\n");
+        return;
+    }
 
     if (line[0] != 'p' && line[0] != 'P') return;
 

@@ -513,7 +513,11 @@ static void t_no_encoder(void)
     g_enc_raw = 1024;                                                  /* 约 90° */
     ctrl_init();
     stub_run_ms(60);
+#if !BASE_TIMED_CTRL
     CHECK(g_pulses[JOINT_BASE] != BASE_STOP_US);
+#else
+    CHECK(g_pulses[JOINT_BASE] == BASE_STOP_US);   /* 无编码器：目标 0、估计 0，不该动 */
+#endif
 
     /* 3. 之后编码器再掉线，就必须进故障了（仅编码器方案） */
 #if !BASE_TIMED_CTRL
