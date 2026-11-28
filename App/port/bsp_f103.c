@@ -384,6 +384,9 @@ void bsp_init(void)
 
     tx_ring_init(&g_utx);
 
+    /* 编译时间戳：上电就能看出烧的是不是最新那份 */
+    bsp_debug_printf("[fw] built %s %s\r\n", __DATE__, __TIME__);
+
     {   /* I2C 探针：开机直接读 MPU 的 WHO_AM_I，连没连上一眼就知道 */
         uint8_t who = 0;
         if (HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(0x68u << 1), 0x75u,
