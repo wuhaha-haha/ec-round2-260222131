@@ -64,6 +64,9 @@ static bool        s_mpu_required;    /* 开机探测到 MPU6050 才要求它必
 static uint32_t    s_last_base_ms;
 static uint32_t    s_last_tick_ms;
 static uint32_t    s_runaway_ms;
+static uint16_t    s_raw_cnt;
+static uint16_t    s_raw_min = 4095u;
+static uint16_t    s_raw_max;
 static uint32_t    s_last_mpu_ms;
 
 static void apply_pwm(void)
@@ -106,22 +109,17 @@ static void base_tick(uint32_t dt_ms)
 {
     uint16_t raw;
 
-    /* 串口发了 p<脉宽>：强行覆盖，方便手找真正的停转点 */
-    {
-        uint16_t man = bsp_manual_base_pulse();
-        if (man != 0u) {
-            s_base_us      = man;
-            s_base_settled = true;
-            return;
-        }
-    }
-
     if (bsp_as5600_read(&raw)) {
         s_enc_ok = true;
         s_enc_bad = 0;
         if (s_enc_good < 255u) s_enc_good++;
         s_base_prev  = s_base_angle;
         s_base_angle = as5600_update(&s_enc, raw);
+
+        /* 诊断用：记录 ADC 原始计数的范围，能看出"没信号"还是"信号不动" */
+        s_raw_cnt = raw;
+        if (raw < s_raw_min) s_raw_min = raw;
+        if (raw > s_raw_max) s_raw_max = raw;
 
         float rate = (float)(s_base_angle - s_base_prev) * (1000.0f / (float)dt_ms);
         s_base_rate += 0.3f * (rate - s_base_rate);      /* 一阶低通，别让量化噪声进微分项 */
@@ -148,6 +146,17 @@ static void base_tick(uint32_t dt_ms)
             s_state          = CTRL_FAULT;               /* 位置反馈没了，底座必须停 */
             s_fault_from_enc = true;
             interp_freeze(&s_ip, s_cmd);
+        }
+    }
+
+    /* 串口发了 p<脉宽>：强行覆盖。注意要放在读编码器之后，
+     * 否则手动模式下 raw 不再更新，就看不到角度变化了。 */
+    {
+        uint16_t man = bsp_manual_base_pulse();
+        if (man != 0u) {
+            s_base_us      = man;
+            s_base_settled = true;
+            return;
         }
     }
 
@@ -547,9 +556,11 @@ void ctrl_tick_1ms(void)
             const char *ls = (relv < 0) ? "-" : "";
             int32_t ra = (rawv < 0) ? -rawv : rawv;
             int32_t la = (relv < 0) ? -relv : relv;
-            bsp_debug_printf("base raw=%s%ld.%ld rel=%s%ld.%ld deg\r\n",
+            bsp_debug_printf("base raw=%s%ld.%ld rel=%s%ld.%ld adc=%u [%u..%u]\r\n",
                              rs, (long)(ra / 10), (long)(ra % 10),
-                             ls, (long)(la / 10), (long)(la % 10));
+                             ls, (long)(la / 10), (long)(la % 10),
+                             (unsigned)s_raw_cnt,
+                             (unsigned)s_raw_min, (unsigned)s_raw_max);
         }
     }
 #endif
