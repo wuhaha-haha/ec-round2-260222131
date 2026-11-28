@@ -36,14 +36,14 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  * DEAD 一定要实测：给 1490/1510 看它动不动，动则死区小于该值。 */
 #define BASE_STOP_US        1500u
 #define BASE_DEAD_US        25u      /* 死区半宽（实测 1490/1510 看动不动） */
-#define BASE_DEAD_KICK_US   3u       /* 死区前馈额外多推的量，保证"想动就真动" */
-#define BASE_ERR_DEAD_DD    30       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
-#define BASE_SPAN_US        420u      /* 满速时脉宽相对 STOP 的偏移 */
-#define BASE_KP             1.00f     /* µs / 0.1°，远处用 */
-#define BASE_KP_NEAR        0.25f     /* 进入 10° 以内改用这个小增益，防冲过头 */
-#define BASE_KI             0.00f     /* µs / (0.1°·s) */
-#define BASE_KD             0.010f    /* µs / (0.1°/s) */
-#define BASE_KFF            0.10f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
+#define BASE_DEAD_KICK_US   10u       /* 死区前馈额外多推的量，保证"想动就真动" */
+#define BASE_ERR_DEAD_DD    15       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
+#define BASE_SPAN_US        200u      /* 满速时脉宽相对 STOP 的偏移 */
+#define BASE_KP             0.30f     /* µs / 0.1°，远处用 */
+#define BASE_KP_NEAR        0.30f     /* 进入 10° 以内改用这个小增益，防冲过头 */
+#define BASE_KI             0.10f     /* µs / (0.1°·s) */
+#define BASE_KD             0.000f    /* µs / (0.1°/s) */
+#define BASE_KFF            0.00f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
 #define BASE_SLEW_US_PER_S  40000.0f
 #define BASE_SETTLE_DD      15        /* 误差 ≤1.5° 且持续 100ms 算到位 */
 #define BASE_LOOP_MS        5u        /* 底座闭环 200Hz */
@@ -53,7 +53,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_AUTODIR        1        /* 开机自动判方向（两边各试一次） */
 /* 1 = 爬行模式：只在误差 >5° 时给一个固定小速度，进 5° 就停。不会摆，但慢、停位约 5°。
  * 0 = PI 闭环（快、准，但容易摆）。 */
-#define BASE_SIMPLE_CTRL    1
+#define BASE_SIMPLE_CTRL    0
 #define BASE_SIMPLE_DEAD    50      /* 5° */
 #define BASE_SIMPLE_DRIVE   90u     /* 爬行驱动的脉宽偏移，µs */
 /* 开机自动扫停转点（1400~1600µs，约 4 秒）：探到 AS5600 时执行，
