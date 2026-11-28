@@ -215,6 +215,36 @@ static void base_tick(uint32_t dt_ms)
 #endif
 }
 
+#if BASE_AUTOTUNE && !defined(HOST_TEST)
+/* 开机自动找停转点：在 1400~1600µs 之间逐档试，200ms 内角度变化最小的那档就是 STOP */
+static uint16_t base_autotune_stop(void)
+{
+    uint16_t best      = BASE_STOP_US;
+    int32_t  best_move = 0x7FFFFFFF;
+
+    for (uint16_t us = 1400u; us <= 1600u; us = (uint16_t)(us + 5u)) {
+        uint16_t r0 = 0, r1 = 0;
+
+        bsp_pwm_set_us(JOINT_BASE, us);
+        if (!bsp_as5600_read(&r0)) continue;
+
+        uint32_t t0 = bsp_millis();
+        while ((uint32_t)(bsp_millis() - t0) < 200u) { }
+
+        if (!bsp_as5600_read(&r1)) continue;
+
+        int32_t d = (int32_t)r1 - (int32_t)r0;
+        if (d < 0) d = -d;
+        if (d > 2048) d = 4096 - d;          /* 过 0 点折算 */
+        if (d < best_move) { best_move = d; best = us; }
+    }
+
+    bsp_pwm_set_us(JOINT_BASE, BASE_STOP_US);
+    bsp_debug_printf("auto stop = %u us (delta=%ld)\r\n", (unsigned)best, (long)best_move);
+    return best;
+}
+#endif
+
 /* ------------------------------------------------------------------ 对外接口 */
 
 void ctrl_cmd_mode(uint8_t m)
@@ -274,6 +304,18 @@ void ctrl_init(void)
             s_base_prev  = s_base_angle;
             s_base_sp_prev = s_base_angle;
             s_enc_ok     = true;
+
+#if BASE_AUTOTUNE && !defined(HOST_TEST)
+            /* 自动找停转点：360 舵机个体差异大，1500 经常不是真停点 */
+            if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS) {
+                uint16_t stop = base_autotune_stop();
+                s_base.stop_us = stop;
+                s_base_us      = stop;
+                s_base_angle   = as5600_update(&s_enc, raw);
+                s_base_prev    = s_base_angle;
+                s_base_sp_prev = s_base_angle;
+            }
+#endif
         }
     }
 #else

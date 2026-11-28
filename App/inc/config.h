@@ -49,6 +49,9 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_SENSOR_FAULT_MS 300u     /* 编码器连续读失败多久进故障 */
 /* 底座方向：装好后如果发 +角度它反而往负方向走（误差越走越大、顶住抽搐），改成 -1 */
 #define BASE_DIR            1
+/* 开机自动扫停转点（1400~1600µs，约 4 秒）：探到 AS5600 时执行，
+ * 串口会打印 auto stop = xxx us。装好后保持 1，基线不稳再手动定。 */
+#define BASE_AUTOTUNE       1
 /* 应急开关：0 = 正常闭环；1 = 底座只输出 STOP（手转/排障）；
  * 2 = 自动扫描停转点：每 1.5s 把脉宽从 1440 步进到 1560 再回头，串口打印当前值，
  *     看到底座不动的那一档就是真正的 STOP，填回 BASE_STOP_US。 */
