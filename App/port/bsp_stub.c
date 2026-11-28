@@ -78,6 +78,8 @@ void bsp_uart_on_rx(const uint8_t *data, uint32_t len) { (void)data; (void)len; 
 
 void bsp_debug_putc(char c) { putchar(c); }
 
+uint16_t bsp_manual_base_pulse(void) { return 0u; }
+
 void bsp_usb_poll(void) {}
 
 void bsp_led_set(bool on) { (void)on; }

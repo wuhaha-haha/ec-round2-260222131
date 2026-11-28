@@ -46,6 +46,10 @@ void bsp_usb_reset(void);
 /* USART1 收到字节时由中断回调调用 */
 void bsp_uart_on_rx(const uint8_t *data, uint32_t len);
 
+/* 手工脉宽覆盖：串口发 "p1450" 就强行给底座 1450µs，发 "p" 或 "p0" 取消。
+ * 返回 0 表示不覆盖（走闭环）。用来手找 360 舵机的真实停转点。 */
+uint16_t bsp_manual_base_pulse(void);
+
 void bsp_led_set(bool on);
 bool bsp_key_pressed(void);
 

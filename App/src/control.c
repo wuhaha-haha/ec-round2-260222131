@@ -106,6 +106,16 @@ static void base_tick(uint32_t dt_ms)
 {
     uint16_t raw;
 
+    /* 串口发了 p<脉宽>：强行覆盖，方便手找真正的停转点 */
+    {
+        uint16_t man = bsp_manual_base_pulse();
+        if (man != 0u) {
+            s_base_us      = man;
+            s_base_settled = true;
+            return;
+        }
+    }
+
     if (bsp_as5600_read(&raw)) {
         s_enc_ok = true;
         s_enc_bad = 0;
@@ -216,30 +226,52 @@ static void base_tick(uint32_t dt_ms)
 }
 
 #if BASE_AUTOTUNE && !defined(HOST_TEST)
-/* 开机自动找停转点：在 1400~1600µs 之间逐档试，200ms 内角度变化最小的那档就是 STOP */
+/* 给一档脉宽、等一段时间，返回角度变化了多少（带符号，过 0 点折算） */
+static int32_t base_probe_move(uint16_t us, uint32_t wait_ms)
+{
+    uint16_t r0 = 0, r1 = 0;
+
+    bsp_pwm_set_us(JOINT_BASE, us);
+    if (!bsp_as5600_read(&r0)) return 0;
+
+    uint32_t t0 = bsp_millis();
+    while ((uint32_t)(bsp_millis() - t0) < wait_ms) { }
+
+    if (!bsp_as5600_read(&r1)) return 0;
+
+    int32_t d = (int32_t)r1 - (int32_t)r0;
+    if (d > 2048)  d -= 4096;
+    if (d < -2048) d += 4096;
+    return d;
+}
+
+/* 开机自动找停转点：全量程粗扫一遍，再在最小值附近细扫。
+ * 360 舵机的真实停点可能离 1500 很远（±300µs 都有），所以不能只扫中间。 */
 static uint16_t base_autotune_stop(void)
 {
     uint16_t best      = BASE_STOP_US;
     int32_t  best_move = 0x7FFFFFFF;
 
-    for (uint16_t us = 1400u; us <= 1600u; us = (uint16_t)(us + 5u)) {
-        uint16_t r0 = 0, r1 = 0;
-
-        bsp_pwm_set_us(JOINT_BASE, us);
-        if (!bsp_as5600_read(&r0)) continue;
-
-        uint32_t t0 = bsp_millis();
-        while ((uint32_t)(bsp_millis() - t0) < 200u) { }
-
-        if (!bsp_as5600_read(&r1)) continue;
-
-        int32_t d = (int32_t)r1 - (int32_t)r0;
+    /* 粗扫：1000~2000µs，步长 20µs，每档 120ms */
+    for (uint16_t us = 1000u; us <= 2000u; us = (uint16_t)(us + 20u)) {
+        int32_t d = base_probe_move(us, 120u);
         if (d < 0) d = -d;
-        if (d > 2048) d = 4096 - d;          /* 过 0 点折算 */
         if (d < best_move) { best_move = d; best = us; }
     }
+    bsp_debug_printf("coarse stop=%u us (d=%ld)\r\n", (unsigned)best, (long)best_move);
 
-    bsp_pwm_set_us(JOINT_BASE, BASE_STOP_US);
+    /* 细扫：粗扫结果 ±20µs，步长 4µs */
+    {
+        uint16_t lo = (best >= 20u) ? (uint16_t)(best - 20u) : 1000u;
+        uint16_t hi = (best <= 1980u) ? (uint16_t)(best + 20u) : 2000u;
+        for (uint16_t us = lo; us <= hi; us = (uint16_t)(us + 4u)) {
+            int32_t d = base_probe_move(us, 120u);
+            if (d < 0) d = -d;
+            if (d < best_move) { best_move = d; best = us; }
+        }
+    }
+
+    bsp_pwm_set_us(JOINT_BASE, best);
     bsp_debug_printf("auto stop = %u us (delta=%ld)\r\n", (unsigned)best, (long)best_move);
     return best;
 }

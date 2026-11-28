@@ -241,6 +241,8 @@ void bsp_usb_poll(void)
 static tx_ring_t g_utx;
 static uint8_t   g_uart_rx_byte;
 
+static void console_feed(char c);
+
 void bsp_uart_on_rx(const uint8_t *data, uint32_t len)
 {
     static proto_parser_t parser;
@@ -248,8 +250,8 @@ void bsp_uart_on_rx(const uint8_t *data, uint32_t len)
     proto_msg_t           msg;
 
     if (!inited) { proto_parser_reset(&parser); inited = true; }
-
     for (uint32_t i = 0; i < len; i++) {
+        console_feed((char)data[i]);
         if (proto_parser_feed(&parser, data[i], &msg)) {
             extern void ctrl_on_frame(const proto_msg_t *msg);
             ctrl_on_frame(&msg);
@@ -262,6 +264,41 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     if (huart->Instance == USART1) {
         bsp_uart_on_rx(&g_uart_rx_byte, 1u);
         (void)HAL_UART_Receive_IT(&huart1, &g_uart_rx_byte, 1u);
+    }
+}
+
+/* ---- 串口文本命令：p<脉宽> 强行覆盖底座脉宽，p/p0 取消 ---- */
+static uint16_t g_manual_us;
+
+uint16_t bsp_manual_base_pulse(void) { return g_manual_us; }
+
+static void console_feed(char c)
+{
+    static char line[16];
+    static uint8_t n;
+
+    if (c == '\r') return;
+    if (c != '\n') {
+        if (c < 32 || c > 126) { n = 0u; return; }   /* 二进制帧里的字节直接丢弃 */
+        if (n < (uint8_t)(sizeof(line) - 1u)) line[n++] = c;
+        return;
+    }
+    line[n] = '\0';
+    n = 0;
+
+    if (line[0] != 'p' && line[0] != 'P') return;
+
+    uint32_t v = 0;
+    uint8_t  i = 1;
+    while (line[i] >= '0' && line[i] <= '9') { v = v * 10u + (uint32_t)(line[i] - '0'); i++; }
+    if (i == 1u) return;                      /* 只有 p 没有数字，忽略 */
+
+    if (v >= 500u && v <= 2500u) {
+        g_manual_us = (uint16_t)v;
+        bsp_debug_printf("manual base = %u us\r\n", (unsigned)g_manual_us);
+    } else {
+        g_manual_us = 0u;
+        bsp_debug_printf("manual base off\r\n");
     }
 }
 
@@ -380,6 +417,7 @@ void bsp_usb_on_rx(const uint8_t *data, uint32_t len)
     if (!inited) { proto_parser_reset(&parser); inited = true; }
 
     for (uint32_t i = 0; i < len; i++) {
+        console_feed((char)data[i]);
         if (proto_parser_feed(&parser, data[i], &msg)) {
             extern void ctrl_on_frame(const proto_msg_t *msg);
             ctrl_on_frame(&msg);
