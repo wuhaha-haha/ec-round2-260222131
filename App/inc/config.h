@@ -36,17 +36,21 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  * DEAD 一定要实测：给 1490/1510 看它动不动，动则死区小于该值。 */
 #define BASE_STOP_US        1500u
 #define BASE_DEAD_US        25u      /* 死区半宽（实测 1490/1510 看动不动） */
-#define BASE_DEAD_KICK_US   8u       /* 死区前馈额外多推的量，保证"想动就真动" */
-#define BASE_ERR_DEAD_DD    4        /* 误差死区 0.8°：进死区就停，防低误差来回抖 */
+#define BASE_DEAD_KICK_US   5u       /* 死区前馈额外多推的量，保证"想动就真动" */
+#define BASE_ERR_DEAD_DD    15       /* 误差死区 1.5°：小于它就不动，防模拟噪声引起抽搐 */
 #define BASE_SPAN_US        420u      /* 满速时脉宽相对 STOP 的偏移 */
-#define BASE_KP             1.20f     /* µs / 0.1° */
-#define BASE_KI             0.90f     /* µs / (0.1°·s) */
-#define BASE_KD             0.015f    /* µs / (0.1°/s) */
+#define BASE_KP             1.00f     /* µs / 0.1° */
+#define BASE_KI             0.50f     /* µs / (0.1°·s) */
+#define BASE_KD             0.010f    /* µs / (0.1°/s) */
 #define BASE_KFF            0.22f     /* 速度前馈：µs / (0.1°/s)，压掉跟随滞后 */
 #define BASE_SLEW_US_PER_S  40000.0f
 #define BASE_SETTLE_DD      15        /* 误差 ≤1.5° 且持续 100ms 算到位 */
 #define BASE_LOOP_MS        5u        /* 底座闭环 200Hz */
 #define BASE_SENSOR_FAULT_MS 300u     /* 编码器连续读失败多久进故障 */
+/* 底座方向：装好后如果发 +角度它反而往负方向走（误差越走越大、顶住抽搐），改成 -1 */
+#define BASE_DIR            1
+/* 应急开关：1 = 底座完全不闭环，只输出 STOP，方便手转或先调其它轴 */
+#define BASE_DISABLE        0
 /* 开机探测 AS5600：探到了就必须工作（掉了进故障）；没探到就退化成"底座只输出停转"，
  * 不拖累其它三轴调试。周二装上编码器后重新上电即自动切闭环，无需改代码。 */
 #define BASE_ENCODER_AUTODETECT 1

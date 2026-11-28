@@ -159,10 +159,24 @@ static void base_tick(uint32_t dt_ms)
         return;
     }
 
+#if BASE_DISABLE
+    /* 应急：底座完全不闭环，只输出停转，方便手转或先调其它三轴 */
+    s_base_us      = BASE_STOP_US;
+    s_base_settled = true;
+    (void)dt_ms;
+    return;
+#endif
+
     int32_t err = sp - as5600_wrap180(s_base_angle - bcfg->zero);
     s_base_settled = (err <= BASE_SETTLE_DD && err >= -BASE_SETTLE_DD);
 
     s_base_us = base_ctrl_step(&s_base, err, s_base_rate, ff, (float)dt_ms / 1000.0f);
+
+#if (BASE_DIR < 0)
+    /* 方向反了（发 + 角度它往负方向跑、误差越走越大）：以 STOP 为中心镜像输出 */
+    s_base_us = (uint16_t)((int32_t)BASE_STOP_US -
+                           ((int32_t)s_base_us - (int32_t)BASE_STOP_US));
+#endif
 }
 
 /* ------------------------------------------------------------------ 对外接口 */

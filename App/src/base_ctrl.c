@@ -14,12 +14,14 @@ void base_ctrl_init(base_ctrl_t *c)
     c->span_us       = BASE_SPAN_US;
     c->slew_us_per_s = BASE_SLEW_US_PER_S;
     c->last_us       = BASE_STOP_US;
+    c->driving       = false;
 }
 
 void base_ctrl_reset(base_ctrl_t *c, uint16_t current_us)
 {
     c->integ   = 0.0f;
     c->last_us = current_us;
+    c->driving = false;
 }
 
 uint16_t base_ctrl_step(base_ctrl_t *c, int32_t err_dd, float rate_ddps,
@@ -29,9 +31,15 @@ uint16_t base_ctrl_step(base_ctrl_t *c, int32_t err_dd, float rate_ddps,
     int32_t ae = (err_dd < 0) ? -err_dd : err_dd;
     float   limit = (float)c->span_us;
 
-    /* 误差进死区：直接停。这一步是防"低误差来回抖"的关键，
-     * 只补偿输出死区是不行的 —— 补偿量是常速，低误差时必然冲过头。 */
-    if (ae <= BASE_ERR_DEAD_DD) {
+    /* 迟滞：只有误差大于 1.5×死区才起转，降到半死区才停。
+     * 模拟量有噪声，单阈值会在边界上疯狂通断，表现就是"抽搐"。 */
+    if (ae > (int32_t)(BASE_ERR_DEAD_DD * 3 / 2)) {
+        c->driving = true;
+    } else if (ae < (int32_t)(BASE_ERR_DEAD_DD / 2)) {
+        c->driving = false;
+    }
+
+    if (!c->driving) {
         c->integ  *= 0.90f;
         c->last_us = c->stop_us;
         return c->stop_us;
