@@ -53,6 +53,10 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_AUTODIR        1        /* 开机自动判方向（两边各试一次） */
 /* 1 = 爬行模式：只在误差 >5° 时给一个固定小速度，进 5° 就停。不会摆，但慢、停位约 5°。
  * 0 = PI 闭环（快、准，但容易摆）。 */
+#define BASE_BURST_CTRL     1     /* 1 = 点动模式（默认，最稳）：走一小段→停→核对→再走 */
+#define BASE_BURST_DRIVE    140u  /* 点动时的脉宽偏移 */
+#define BASE_BURST_DEAD     50    /* 误差小于 5° 就不点 */
+#define BASE_BURST_SETTLE_MS 150u /* 每次点动后停多久再量 */
 #define BASE_SIMPLE_CTRL    0
 #define BASE_SIMPLE_DEAD    50      /* 5° */
 #define BASE_SIMPLE_DRIVE   90u     /* 爬行驱动的脉宽偏移，µs */

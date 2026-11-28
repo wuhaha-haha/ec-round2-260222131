@@ -249,9 +249,67 @@ static void base_tick(uint32_t dt_ms)
         s_runaway_ms = 0;
     }
 
-#if BASE_SIMPLE_CTRL
-    /* 爬行模式：误差大于 5° 就给固定小速度，进 5° 立即停。
-     * 速度恒定、没有增益，所以物理上不可能产生来回摆。 */
+#if BASE_BURST_CTRL
+    /* 点动模式（默认）：走一小段 -> 停 -> 用编码器核对 -> 再走一小段。
+     * 每次点动最长 300ms，点完必须停 150ms 重新测，所以物理上不可能连续冲车；
+     * 如果发现"点完误差反而变大"，就自动把方向反过来，不需要人工试。 */
+    {
+        static uint8_t  phase;      /* 0 待命 1 点动中 2 停稳 3 停用 */
+        static uint32_t t_ms;
+        static int8_t   dir;
+        static uint32_t dur_ms;
+        static int32_t  err_before;
+
+        int32_t ae = (err < 0) ? -err : err;
+
+        switch (phase) {
+        case 0:                                  /* 待命：误差够大才点一下 */
+            if (ae > BASE_BURST_DEAD) {
+                /* 走这段该用多久：按 25°/s 估算，限幅 60~300ms */
+                uint32_t need = (uint32_t)(ae / 10) * 40u;   /* 1° ≈ 40ms */
+                if (need < 60u)  need = 60u;
+                if (need > 300u) need = 300u;
+
+                dir        = (err > 0) ? 1 : -1;
+                dur_ms     = need;
+                t_ms       = 0u;
+                err_before = err;
+                phase      = 1u;
+            } else {
+                s_base_us = BASE_STOP_US;
+                base_ctrl_reset(&s_base, BASE_STOP_US);
+            }
+            break;
+
+        case 1:                                  /* 点动中：固定方向固定脉宽 */
+            t_ms += dt_ms;
+            s_base_us = (dir > 0) ? (uint16_t)(BASE_STOP_US + BASE_BURST_DRIVE)
+                                  : (uint16_t)(BASE_STOP_US - BASE_BURST_DRIVE);
+            if (t_ms >= dur_ms) { phase = 2u; t_ms = 0u; s_base_us = BASE_STOP_US; }
+            break;
+
+        case 2:                                  /* 停稳：等它停住再量 */
+            s_base_us = BASE_STOP_US;
+            t_ms += dt_ms;
+            if (t_ms >= BASE_BURST_SETTLE_MS) {
+                t_ms = 0u;
+                /* 点完误差反而变大 → 方向反了，永久翻一次 */
+                if ((ae > (err_before > 0 ? err_before : -err_before)) &&
+                    (ae - (err_before > 0 ? err_before : -err_before) > 50)) {
+                    s_base_dir = (int8_t)-s_base_dir;
+                    bsp_debug_printf("base dir flipped to %d\r\n", (int)s_base_dir);
+                }
+                phase = 0u;
+            }
+            break;
+
+        default:
+            s_base_us = BASE_STOP_US;
+            break;
+        }
+    }
+#elif BASE_SIMPLE_CTRL
+    /* 爬行模式：误差大于 5° 就给固定小速度，进 5° 立即停。 */
     {
         int32_t ae = (err < 0) ? -err : err;
         if (ae <= BASE_SIMPLE_DEAD) {
