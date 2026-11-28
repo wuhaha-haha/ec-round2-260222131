@@ -753,7 +753,7 @@ void ctrl_tick_1ms(void)
             if (!s_i2c_failing) {
                 s_i2c_failing = true;
                 s_i2c_fail_ms = now;
-            } else if (!s_estop &&
+            } else if (FAULT_ENABLE && !s_estop &&
                        (uint32_t)(now - s_i2c_fail_ms) >= I2C_FAULT_MS &&
                        s_state != CTRL_FAULT) {
                 s_state          = CTRL_FAULT;             /* 连续 1s 读不到，停输出 */

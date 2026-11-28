@@ -342,6 +342,7 @@ static void t_control(void)
         CHECK((last_status_bits() & ST_FAULT) == 0);
     }
 
+#if FAULT_ENABLE
     /* MPU 掉线：1s 内必须停输出并进故障；恢复后自动回到手动 */
     {
         uint16_t held;
@@ -359,6 +360,7 @@ static void t_control(void)
         CHECK(ctrl_state() == CTRL_MANUAL);                  /* 重新接入可恢复 */
         CHECK((last_status_bits() & ST_FAULT) == 0);
     }
+#endif
 
     /* 编码器掉线用例只在编码器方案下有意义；无编码器方案见 t_no_encoder */
 #if !BASE_TIMED_CTRL
