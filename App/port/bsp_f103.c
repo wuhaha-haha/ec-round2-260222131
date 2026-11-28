@@ -387,10 +387,18 @@ void bsp_init(void)
     /* 编译时间戳：上电就能看出烧的是不是最新那份 */
     bsp_debug_printf("[fw] built %s %s\r\n", __DATE__, __TIME__);
 
-    {   /* I2C 探针：开机直接读 MPU 的 WHO_AM_I，连没连上一眼就知道 */
+    {   /* I2C 探针：读 MPU 的 WHO_AM_I。刚上电总线还没稳，重试几次再下结论 */
         uint8_t who = 0;
-        if (HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(0x68u << 1), 0x75u,
-                             I2C_MEMADD_SIZE_8BIT, &who, 1u, 20u) == HAL_OK) {
+        bool ok = false;
+        for (uint8_t i = 0; i < 5u; i++) {
+            if (HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(0x68u << 1), 0x75u,
+                                 I2C_MEMADD_SIZE_8BIT, &who, 1u, 20u) == HAL_OK) {
+                ok = true;
+                break;
+            }
+            HAL_Delay(5u);
+        }
+        if (ok) {
             bsp_debug_printf("[i2c] mpu whoami=0x%02X\r\n", (unsigned)who);
         } else {
             bsp_debug_printf("[i2c] mpu NO resp: PB6=SCL PB7=SDA 3V3 AD0=GND\r\n");

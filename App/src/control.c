@@ -609,7 +609,7 @@ void ctrl_init(void)
         const char *sign = (a < 0) ? "-" : "";
         if (a < 0) a = -a;
         bsp_debug_printf("as5600  : %s, angle=%s%ld.%ld deg\r\n",
-                         s_enc_required ? "present" : "absent (base will just stop)",
+                         BASE_TIMED_CTRL ? "not used (timed mode)" : (s_enc_required ? "present" : "absent"),
                          sign, (long)(a / 10), (long)(a % 10));
     }
 
