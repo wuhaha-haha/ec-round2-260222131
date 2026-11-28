@@ -249,7 +249,23 @@ static void base_tick(uint32_t dt_ms)
         s_runaway_ms = 0;
     }
 
+#if BASE_SIMPLE_CTRL
+    /* 爬行模式：误差大于 5° 就给固定小速度，进 5° 立即停。
+     * 速度恒定、没有增益，所以物理上不可能产生来回摆。 */
+    {
+        int32_t ae = (err < 0) ? -err : err;
+        if (ae <= BASE_SIMPLE_DEAD) {
+            s_base_us = BASE_STOP_US;
+            base_ctrl_reset(&s_base, BASE_STOP_US);
+        } else {
+            s_base_us = (err > 0)
+                        ? (uint16_t)(BASE_STOP_US + BASE_SIMPLE_DRIVE)
+                        : (uint16_t)(BASE_STOP_US - BASE_SIMPLE_DRIVE);
+        }
+    }
+#else
     s_base_us = base_ctrl_step(&s_base, err, s_base_rate, ff, (float)dt_ms / 1000.0f);
+#endif
 
 if (s_base_dir < 0) {
         /* 方向反了：以 STOP 为中心镜像输出 */
@@ -373,27 +389,37 @@ void ctrl_init(void)
             s_enc_ok     = true;
 
 #if BASE_AUTODIR && !defined(HOST_TEST)
-            /* 开机自动判方向：给 STOP+60µs 走 200ms，看角度变大还是变小。
-             * 变大说明"正脉宽 → 正角度"，保持不变；变小则整体镜像输出。 */
+            /* 开机自动判方向（闭环自检，不看绝对值只看趋势）：
+             * 1) 给 STOP+120µs 走 300ms，看角度变化 d1；
+             * 2) 若 d1 几乎为 0（可能顶在限位上），反向给 STOP-120µs 再试一次；
+             * 3) 用变化的方向决定是否镜像输出。两边都不动就保留默认值。 */
             if (g_joint[JOINT_BASE].mode == JOINT_CONTINUOUS) {
+                int32_t d = 0;
                 uint16_t r0 = 0, r1 = 0;
                 uint32_t t0;
 
-                (void)bsp_as5600_read(&r0);
-                bsp_pwm_set_us(JOINT_BASE, (uint16_t)(BASE_STOP_US + 60u));
-                t0 = bsp_millis();
-                while ((uint32_t)(bsp_millis() - t0) < 200u) { }
-                bsp_pwm_set_us(JOINT_BASE, BASE_STOP_US);
-                (void)bsp_as5600_read(&r1);
+                for (uint8_t attempt = 0; attempt < 2u; attempt++) {
+                    int16_t off = (attempt == 0) ? 120 : -120;
 
-                {
-                    int32_t d = (int32_t)r1 - (int32_t)r0;
+                    (void)bsp_as5600_read(&r0);
+                    bsp_pwm_set_us(JOINT_BASE, (uint16_t)((int32_t)BASE_STOP_US + off));
+                    t0 = bsp_millis();
+                    while ((uint32_t)(bsp_millis() - t0) < 300u) { }
+                    bsp_pwm_set_us(JOINT_BASE, BASE_STOP_US);
+                    (void)bsp_as5600_read(&r1);
+
+                    d = (int32_t)r1 - (int32_t)r0;
                     if (d > 2048)  d -= 4096;
                     if (d < -2048) d += 4096;
-                    s_base_dir = (d >= 0) ? 1 : -1;
-                    bsp_debug_printf("base dir = %d (probe delta=%ld)\r\n",
-                                     (int)s_base_dir, (long)d);
+
+                    bsp_debug_printf("dir probe %d: off=%d delta=%ld\r\n",
+                                     (int)attempt, (int)off, (long)d);
+                    if (d > 6 || d < -6) break;      /* 动了，不用再试 */
                 }
+
+                if (d > 6)       s_base_dir = 1;     /* 正脉宽 -> 正角度 */
+                else if (d < -6) s_base_dir = -1;    /* 正脉宽 -> 负角度，镜像 */
+                bsp_debug_printf("base dir = %d\r\n", (int)s_base_dir);
             }
 #endif
 
