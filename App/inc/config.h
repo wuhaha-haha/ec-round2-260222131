@@ -53,6 +53,12 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 /* 标定用：串口每 0.5 秒打印一次底座实测角，标完改回 0 */
 #define DEBUG_BASE_ANGLE     1
 
+/* AS5600 接口类型：
+ *   1 = 模拟输出（OUT）版，只有 GND/+5V/OUT 三根线，用 ADC 读 PA1
+ *   0 = I2C 版（SDA/SCL），挂在 PB6/PB7 上
+ * 两种都输出 0~360° 的 12 位量，上层代码不用改。 */
+#define AS5600_IFACE_ADC     1
+
 /* ---------------- 时间与频率 ---------------- */
 #define TIMEBASE_HZ        1000u   /* 控制节拍 1kHz，由 1ms 定时器驱动 */
 #define STATUS_HZ          40u     /* 0x10 上报频率，任务书要求 20~50Hz */

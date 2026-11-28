@@ -134,6 +134,55 @@ bool bsp_mpu_read_pitch(int16_t *pitch_dd)
     return true;
 }
 
+#if AS5600_IFACE_ADC
+/* ---------------- 模拟输出（OUT）版 AS5600：ADC1_IN1(PA1) 寄存器直读 ----------------
+ * 工程里没启用 HAL 的 ADC 模块（.ioc 也没配 ADC），这里直接操作寄存器，
+ * 既不用改 CubeMX 配置，也省 Flash。 */
+
+static void adc_init_once(void)
+{
+    GPIO_InitTypeDef g = {0};
+
+    __HAL_RCC_ADC1_CLK_ENABLE();
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+
+    g.Pin  = GPIO_PIN_1;                 /* PA1 = ADC1_IN1 */
+    g.Mode = GPIO_MODE_ANALOG;
+    HAL_GPIO_Init(GPIOA, &g);
+
+    /* ADC 时钟 = PCLK2/6 = 12MHz（F103 上限 14MHz） */
+    RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_ADCPRE) | RCC_CFGR_ADCPRE_DIV6;
+
+    ADC1->CR1 = 0;
+    ADC1->CR2 = ADC_CR2_ADON;            /* 上电 */
+
+    ADC1->CR2 |= ADC_CR2_RSTCAL;         /* 复位校准 */
+    while ((ADC1->CR2 & ADC_CR2_RSTCAL) != 0u) { }
+    ADC1->CR2 |= ADC_CR2_CAL;            /* 开始校准 */
+    while ((ADC1->CR2 & ADC_CR2_CAL) != 0u) { }
+
+    ADC1->SMPR2 = (ADC1->SMPR2 & ~(7u << 3)) | (4u << 3);  /* 通道 1：71.5 周期 */
+    ADC1->SQR1 = 0;                      /* 规则组 1 个转换 */
+    ADC1->SQR3 = 1u;                     /* 第 1 个转换 = 通道 1 */
+}
+
+static uint16_t adc_read_raw(void)
+{
+    uint32_t guard = 20000u;
+
+    ADC1->CR2 |= ADC_CR2_ADON;           /* F1：再次写 ADON 即启动一次转换 */
+    while ((ADC1->SR & ADC_SR_EOC) == 0u && --guard != 0u) { }
+    if (guard == 0u) return 0u;
+    return (uint16_t)(ADC1->DR & 0x0FFFu);
+}
+
+bool bsp_as5600_read(uint16_t *raw_12bit)
+{
+    /* OUT 脚电压线性对应 0~360°，12 位 ADC 正好复用原来的 12 位接口 */
+    *raw_12bit = adc_read_raw();
+    return true;
+}
+#else
 bool bsp_as5600_read(uint16_t *raw_12bit)
 {
     uint8_t b[2];
@@ -144,6 +193,7 @@ bool bsp_as5600_read(uint16_t *raw_12bit)
     *raw_12bit = (uint16_t)(((uint16_t)(b[0] & 0x0Fu) << 8) | b[1]);
     return true;
 }
+#endif
 
 /* ------------------------------------------------------------- USB CDC */
 
@@ -265,6 +315,10 @@ void bsp_init(void)
     g_txoff = 0;
 
     tx_ring_init(&g_utx);
+
+#if AS5600_IFACE_ADC
+    adc_init_once();
+#endif
 
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
     HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
