@@ -198,6 +198,7 @@ static void base_tick(uint32_t dt_ms)
         int32_t err = sp - est_dd;
         if (err > BASE_TIMED_DEAD || err < -BASE_TIMED_DEAD) {
             int32_t a = (err > 0) ? err : -err;      /* 0.1° */
+            if (a > 1200) a = 1200;                  /* 单次最多按 120° 算，超了分批走 */
             mv_dir = (err > 0) ? 1 : -1;
             if (BASE_TIMED_INVERT) mv_dir = (int8_t)-mv_dir;
 
@@ -205,9 +206,11 @@ static void base_tick(uint32_t dt_ms)
              * 毫秒 = 度 / (°/s) * 1000 = a * 100 / BASE_DEG_PER_SEC。 */
             mv_dur = (uint32_t)((float)a * 100.0f / BASE_DEG_PER_SEC);
             if (mv_dur < 20u)   mv_dur = 20u;
-            if (mv_dur > 2000u) mv_dur = 2000u;
+            if (mv_dur > 600u)  mv_dur = 600u;   /* 单次最多 600ms，防止估算错误时一路冲到底 */
             mv_ms = 0u;
             s_base_settled = false;
+            bsp_debug_printf("base move d=%d dur=%u sp=%ld est=%ld\r\n",
+                             (int)mv_dir, (unsigned)mv_dur, (long)sp, (long)est_dd);
         } else {
             s_base_settled = true;
         }

@@ -65,7 +65,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_HOME_MODE      0
 #define BASE_TIMED_DRIVE_US 50u      /* 巡航偏移：实测 p1550（+50us）时为 219.5 度/秒 */
 #define BASE_TIMED_HOME_US  120u     /* 回零时的慢速偏移 */
-#define BASE_DEG_PER_SEC    110.0f    /* 标定值：带臂实测（空载 219.5 只作参考，装上机械臂后按实际调） */
+#define BASE_DEG_PER_SEC    397.0f    /* 标定值：带臂实测（空载 219.5 只作参考，装上机械臂后按实际调） */
 #define BASE_TIMED_DEAD     50       /* 误差小于 5 度就不动 */
 #define BASE_HOME_TIMEOUT_MS 12000u  /* 找家最多转多久 */
 #define BASE_TIMED_INVERT   0        /* 发现 +角度 反而往负方向走，改 1 */
