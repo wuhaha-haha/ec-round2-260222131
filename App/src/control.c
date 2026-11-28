@@ -69,6 +69,8 @@ static uint16_t    s_raw_min = 4095u;
 static uint16_t    s_raw_max;
 static uint32_t    s_sat_ms;
 static int32_t     s_timed_est;   /* 无编码器时的角度估算，给状态上报用 */
+static int32_t     s_cal_speed = (int32_t)BASE_DEG_PER_SEC;   /* 运行时可调：度/秒 */
+static int32_t     s_cal_start = (int32_t)BASE_START_MS;      /* 运行时可调：启动补偿 ms */
 static float       s_meas_lpf;
 static int8_t      s_base_dir = BASE_DIR;
 static uint32_t    s_last_mpu_ms;
@@ -188,14 +190,14 @@ static void base_tick(uint32_t dt_ms)
 
             mv_ms += dt_ms;
             /* 起步 BASE_START_MS 内舵机还在爬速，几乎不转，这段不计入角度 */
-            if (before >= (uint32_t)BASE_START_MS) {
+            if (before >= (uint32_t)s_cal_start) {
                 eff = dt_ms;
-            } else if (mv_ms > (uint32_t)BASE_START_MS) {
-                eff = mv_ms - (uint32_t)BASE_START_MS;
+            } else if (mv_ms > (uint32_t)s_cal_start) {
+                eff = mv_ms - (uint32_t)s_cal_start;
             } else {
                 eff = 0u;
             }
-            est_dd += mv_dir * (int32_t)((BASE_DEG_PER_SEC * 10.0f * (float)eff) / 1000.0f + 0.5f);
+            est_dd += mv_dir * (int32_t)(((float)s_cal_speed * 10.0f * (float)eff) / 1000.0f + 0.5f);
             s_base_us = (mv_dir > 0) ? (uint16_t)(BASE_STOP_US + BASE_TIMED_DRIVE_US)
                                      : (uint16_t)(BASE_STOP_US - BASE_TIMED_DRIVE_US);
             s_base_settled = false;
@@ -213,7 +215,7 @@ static void base_tick(uint32_t dt_ms)
 
             /* 用标定速度算时长：a 个 0.1° = a/10 度，
              * 毫秒 = 度 / (°/s) * 1000 = a * 100 / BASE_DEG_PER_SEC。 */
-            mv_dur = (uint32_t)((float)a * 100.0f / BASE_DEG_PER_SEC) + (uint32_t)BASE_START_MS;
+            mv_dur = (uint32_t)((float)a * 100.0f / (float)s_cal_speed) + (uint32_t)s_cal_start;
             if (mv_dur < 20u)   mv_dur = 20u;
             if (mv_dur > 600u)  mv_dur = 600u;   /* 单次最多 600ms，防止估算错误时一路冲到底 */
             mv_ms = 0u;
@@ -668,6 +670,18 @@ void ctrl_move_to(const int16_t q[4], uint16_t dur_ms, uint8_t profile)
     if (profile > INTERP_S_CURVE) profile = INTERP_S_CURVE;
     interp_plan(&s_ip, s_cmd, s_tgt, dur_ms, profile);
 }
+void ctrl_set_base_cal(int32_t deg_per_sec, int32_t start_ms)
+{
+    if (deg_per_sec > 20)  s_cal_speed = deg_per_sec;
+    if (start_ms >= 0)     s_cal_start = start_ms;
+}
+
+void ctrl_get_base_cal(int32_t *speed, int32_t *start_ms)
+{
+    if (speed)    *speed    = s_cal_speed;
+    if (start_ms) *start_ms = s_cal_start;
+}
+
 void ctrl_move_base(int16_t deg_dd)
 {
     int16_t q[JOINT_COUNT];

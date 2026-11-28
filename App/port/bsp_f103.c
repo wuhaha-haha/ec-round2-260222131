@@ -299,6 +299,22 @@ static void console_feed(char c)
     line[n] = '\0';
     n = 0;
 
+    if ((line[0] == 'v') || (line[0] == 'V') || (line[0] == 'k') || (line[0] == 'K') ||
+        (line[0] == 'c') || (line[0] == 'C')) {   /* v<速度> k<启动ms> c 查看 */
+        extern void ctrl_set_base_cal(int32_t, int32_t);
+        extern void ctrl_get_base_cal(int32_t *, int32_t *);
+        int32_t v = 0;
+        uint8_t i2 = 1;
+        int32_t spd = 0, st = -1;
+        while (line[i2] >= '0' && line[i2] <= '9') { v = v * 10 + (line[i2] - '0'); i2++; }
+        ctrl_get_base_cal(&spd, &st);
+        if (line[0] == 'v' || line[0] == 'V') { if (i2 > 1u) ctrl_set_base_cal(v, -1); }
+        else if (line[0] == 'k' || line[0] == 'K') { if (i2 > 1u) ctrl_set_base_cal(0, v); }
+        ctrl_get_base_cal(&spd, &st);
+        bsp_debug_printf("base cal: speed=%ld deg/s start=%ld ms\r\n", (long)spd, (long)st);
+        return;
+    }
+
     if ((line[0] == 'b') || (line[0] == 'B')) {   /* b<角度>：只动底座 */
         int32_t v = 0;
         uint8_t k = 1;
