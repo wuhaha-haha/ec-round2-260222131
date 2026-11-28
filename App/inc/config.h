@@ -53,9 +53,9 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
 #define BASE_AUTODIR        1        /* 开机自动判方向（两边各试一次） */
 /* 1 = 爬行模式：只在误差 >5° 时给一个固定小速度，进 5° 就停。不会摆，但慢、停位约 5°。
  * 0 = PI 闭环（快、准，但容易摆）。 */
-#define BASE_SIMPLE_CTRL    0
+#define BASE_SIMPLE_CTRL    1
 #define BASE_SIMPLE_DEAD    50      /* 5° */
-#define BASE_SIMPLE_DRIVE   45u     /* 爬行驱动的脉宽偏移，µs */
+#define BASE_SIMPLE_DRIVE   90u     /* 爬行驱动的脉宽偏移，µs */
 /* 开机自动扫停转点（1400~1600µs，约 4 秒）：探到 AS5600 时执行，
  * 串口会打印 auto stop = xxx us。装好后保持 1，基线不稳再手动定。 */
 #define BASE_AUTOTUNE       0
