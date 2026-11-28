@@ -129,6 +129,16 @@ static void base_tick(uint32_t dt_ms)
             return;
         }
 
+        /* 串口 p<脉宽>：手动强控，优先于一切（标定速度、找位置都用它） */
+        {
+            uint16_t man = bsp_manual_base_pulse();
+            if (man != 0u) {
+                s_base_us      = man;
+                s_base_settled = true;
+                return;
+            }
+        }
+
         if (hm_state != 2u) {
 #if BASE_HOME_MODE
             hm_ms += dt_ms;
