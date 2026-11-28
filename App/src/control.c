@@ -102,8 +102,10 @@ static uint8_t build_status_bits(uint32_t now)
     if (s_state == CTRL_FAULT)  st |= ST_FAULT;
     if (interp_running(&s_ip) || !s_base_settled) st |= ST_MOVING;
     if ((s_mpu_required && !s_sensor_ok) || (s_enc_required && !s_enc_ok)) st |= ST_I2C_FAIL;
-    if ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
-        (now - s_last_hb_ms > CMD_TIMEOUT_MS)) st |= ST_CMD_TIMEOUT;
+    /* 只有自动模式才判指令超时：手动模式本来就没有持续指令 */
+    if (s_state == CTRL_AUTO &&
+        ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
+         (now - s_last_hb_ms > CMD_TIMEOUT_MS))) st |= ST_CMD_TIMEOUT;
     return st;
 }
 

@@ -384,6 +384,16 @@ void bsp_init(void)
 
     tx_ring_init(&g_utx);
 
+    {   /* I2C 探针：开机直接读 MPU 的 WHO_AM_I，连没连上一眼就知道 */
+        uint8_t who = 0;
+        if (HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(0x68u << 1), 0x75u,
+                             I2C_MEMADD_SIZE_8BIT, &who, 1u, 20u) == HAL_OK) {
+            bsp_debug_printf("[i2c] mpu whoami=0x%02X\r\n", (unsigned)who);
+        } else {
+            bsp_debug_printf("[i2c] mpu NO resp: PB6=SCL PB7=SDA 3V3 AD0=GND\r\n");
+        }
+    }
+
 #if AS5600_IFACE_ADC
     adc_init_once();
 #endif
