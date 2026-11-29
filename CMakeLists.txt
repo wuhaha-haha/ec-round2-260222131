@@ -68,6 +68,11 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined symbols
 )
 
+# 链接器：GCC 14 会对 RWX 段报警，CubeMX 默认链接脚本就是这样，静默掉
+if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    add_link_options(-Wl,--no-warn-rwx-segments)
+endif()
+
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx

@@ -125,7 +125,7 @@ static void boot_selfcheck(void)
     printf("reset   : %s\r\n", reset_cause_str());
     printf("led     : 1Hz blink, key toggles steady\r\n");
     printf("servo   : TIM2 CH1-4 (PA15/PB3/PA2/PA3) 50Hz\r\n");
-    printf("sensor  : MPU6050 0x68 + AS5600 0x36 on I2C1\r\n");
+    printf("sensor  : MPU6050 0x68 on I2C1 (PB6/PB7)\r\n");
     fflush(stdout);
 }
 /* USER CODE END 0 */
@@ -165,7 +165,7 @@ int main(void)
   MX_I2C1_Init();
   /* USER CODE BEGIN 2 */
   bsp_init();        /* 起四路 PWM */
-  ctrl_init();       /* 上电回零（底座靠 AS5600 绝对角度直接定位） */
+  ctrl_init();       /* 初始化 + 上电自动定零（底座把当前姿态当作 0°，见 BASE_AUTOZERO_BOOT） */
   boot_selfcheck();
 
   uint32_t tick      = HAL_GetTick();
