@@ -39,7 +39,7 @@ extern joint_cfg_t g_joint[JOINT_COUNT];
  * 跨零点饱和，闭环会持续摆动或误判到达（详见 docs/设计说明.md 第 4 节）。 */
 #define BASE_STOP_US        1500u     /* 实测的停转脉宽 */
 #define BASE_TIMED_DRIVE_US 200u      /* 驱动量：远离死区，速度才稳定（1700µs） */
-#define BASE_DEG_PER_SEC    317.0f    /* 标定速度 °/s（p1700 实测 + 落点微调） */
+#define BASE_DEG_PER_SEC    317.0f   /* 标定速度 °/s（p1700 实测 + 落点微调） */
 #define BASE_START_MS       21        /* 启动补偿：舵机爬速期不产生位移 */
 #define BASE_TIMED_DEAD     50        /* 误差死区 5°，小于它不动（想更细就改 20，见 docs/待办.md） */
 /* 待办：底座上报做显示平滑，让上位机速度曲线连续——见 docs/待办.md 第 1 条 */
