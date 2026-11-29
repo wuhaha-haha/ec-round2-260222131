@@ -411,6 +411,16 @@ void ctrl_tick_1ms(void)
         interp_freeze(&s_ip, s_cmd);
     }
 
+    /* ---- 状态变化日志：按键切模式、进故障都能在串口看到 ---- */
+    {
+        static ctrl_state_t last_state;
+        if (s_state != last_state) {
+            static const char *nm[] = { "MANUAL", "AUTO", "HOMING", "FAULT" };
+            last_state = s_state;
+            bsp_debug_printf("state -> %s\r\n", nm[(uint8_t)s_state & 3u]);
+        }
+    }
+
     /* ---- 4. 写舵机 ---- */
     apply_pwm();
 
