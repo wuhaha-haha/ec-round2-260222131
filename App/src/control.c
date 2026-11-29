@@ -44,6 +44,7 @@ static uint8_t  s_ok_streak;
 static bool     s_fault_from_i2c;
 
 static bool     s_estop;
+static bool     s_auto_got_target;
 static uint8_t  s_hb_seq;
 static uint32_t s_next_status_ms;
 
@@ -89,7 +90,8 @@ static uint8_t build_status_bits(uint32_t now)
     if (interp_running(&s_ip) || !s_base_settled) st |= ST_MOVING;
     if (s_mpu_required && !s_sensor_ok) st |= ST_I2C_FAIL;
     /* 只有自动模式才判指令超时：手动模式本来就没有持续指令 */
-    if (s_state == CTRL_AUTO &&
+    /* 只有自动模式且发过目标之后才判超时 */
+    if (s_state == CTRL_AUTO && s_auto_got_target &&
         ((now - s_last_target_ms > CMD_TIMEOUT_MS) ||
          (now - s_last_hb_ms > CMD_TIMEOUT_MS))) st |= ST_CMD_TIMEOUT;
     return st;
@@ -193,7 +195,12 @@ void ctrl_cmd_mode(uint8_t m)
 
     switch (m) {
     case MODE_MANUAL: s_state = CTRL_MANUAL; break;
-    case MODE_AUTO:   s_state = CTRL_AUTO;   break;
+    case MODE_AUTO:
+        s_state = CTRL_AUTO;
+        s_auto_got_target = false;
+        s_last_target_ms  = bsp_millis();
+        s_last_hb_ms      = bsp_millis();
+        break;
     case MODE_HOMING: start_homing();        break;
     default: break;
     }
@@ -212,8 +219,14 @@ void ctrl_init(void)
 
     s_base_us      = BASE_STOP_US;
     s_base_settled = true;
-    s_base_est     = 0;                 /* 上电认为当前位置就是 0°，发 z 可重新定零 */
+#if BASE_AUTOZERO_BOOT
+    /* 上电自动定零：把当前姿态当作 0°，等价于开机就发了一次 z */
+    s_base_est = 0;
+    bsp_debug_printf("base auto-zero at boot (power-on position = 0)\r\n");
+#else
+    s_base_est = 0;
     bsp_debug_printf("base zero = power-on position (send 'z' to re-zero)\r\n");
+#endif
 
     s_state        = CTRL_MANUAL;
     s_pitch        = 0;
@@ -287,7 +300,8 @@ void ctrl_on_frame(const proto_msg_t *msg)
         uint16_t dur;
         uint8_t  prof;
         if (!proto_parse_target(msg, q, &dur, &prof)) return;
-        s_last_target_ms = now;
+        s_last_target_ms  = now;
+        s_auto_got_target = true;
         ctrl_move_to(q, dur, prof);
         break;
     }
