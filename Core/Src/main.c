@@ -194,8 +194,9 @@ int main(void)
     /* 把状态帧推给两条链路：USB CDC 和 CH340 串口兜底 */
     bsp_link_poll();
 
-    /* 按键：短按切 LED 闪/常亮（T0 要求）；长按 1.2s 切状态（T6 要求按键切换）
-     *   MANUAL <-> AUTO，故障态下长按 = 清除故障（只认显式复位） */
+    /* 按键：短按切 LED 闪/常亮（T0）；长按 1.2s 循环切状态（T6）
+     *   MANUAL -> AUTO -> HOMING -> MANUAL
+     *   FAULT 不参与循环（安全态只能由故障事件进入），在故障态长按 = 清除故障 */
     {
         bool key = key_down();
 
@@ -206,15 +207,23 @@ int main(void)
         } else if (key && key_last && !key_long &&
                    (uint32_t)(now - key_start) >= 1200u) {
             key_long = true;
-            if (ctrl_state() == CTRL_FAULT) {
+            switch (ctrl_state()) {
+            case CTRL_FAULT:
                 ctrl_cmd_mode(MODE_CLEAR);
                 printf("mode: clear fault -> manual\r\n");
-            } else if (ctrl_state() == CTRL_AUTO) {
-                ctrl_cmd_mode(MODE_MANUAL);
-                printf("mode: manual\r\n");
-            } else {
+                break;
+            case CTRL_MANUAL:
                 ctrl_cmd_mode(MODE_AUTO);
                 printf("mode: auto\r\n");
+                break;
+            case CTRL_AUTO:
+                ctrl_cmd_mode(MODE_HOMING);
+                printf("mode: homing\r\n");
+                break;
+            default:                                  /* HOMING -> MANUAL */
+                ctrl_cmd_mode(MODE_MANUAL);
+                printf("mode: manual\r\n");
+                break;
             }
         } else if (!key && key_last) {
             key_last = false;
