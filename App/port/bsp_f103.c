@@ -31,6 +31,7 @@ extern USBD_HandleTypeDef hUsbDeviceFS;
 
 /* ---------------------------------------------------------------- PWM */
 
+/* 用途：按微秒写某一路 TIM2 比较值 */
 void bsp_pwm_set_us(uint8_t joint, uint16_t us)
 {
     uint32_t ch;
@@ -62,18 +63,21 @@ static float g_pitch_zero = 0.0f;
 static float g_pitch_lpf  = 0.0f;
 static bool  g_lpf_inited = false;
 
+/* 用途：给 MPU6050 写一个寄存器（2ms 超时） */
 static bool i2c_write(uint8_t reg, uint8_t val)
 {
     return HAL_I2C_Mem_Write(&hi2c1, (uint16_t)(MPU_ADDR << 1), reg,
                              I2C_MEMADD_SIZE_8BIT, &val, 1u, I2C_TIMEOUT_MS) == HAL_OK;
 }
 
+/* 用途：从 MPU6050 读若干寄存器（2ms 超时） */
 static bool i2c_read(uint8_t reg, uint8_t *buf, uint16_t len)
 {
     return HAL_I2C_Mem_Read(&hi2c1, (uint16_t)(MPU_ADDR << 1), reg,
                             I2C_MEMADD_SIZE_8BIT, buf, len, I2C_TIMEOUT_MS) == HAL_OK;
 }
 
+/* 用途：初始化 MPU6050，并把上电姿态记为倾角零点 */
 bool bsp_mpu_init(void)
 {
     uint8_t who = 0;
@@ -112,6 +116,7 @@ bool bsp_mpu_init(void)
     return true;
 }
 
+/* 用途：读加速度算俯仰角（0.1°，含低通滤波） */
 bool bsp_mpu_read_pitch(int16_t *pitch_dd)
 {
     uint8_t b[6];
@@ -145,6 +150,7 @@ static uint8_t       g_txbuf[64];
 static uint16_t      g_txlen;
 static uint16_t      g_txoff;
 
+/* 用途：复位 USB 发送队列（拔插后调用） */
 void bsp_usb_reset(void)
 {
     tx_ring_init(&g_tx);
@@ -152,11 +158,13 @@ void bsp_usb_reset(void)
     g_txoff = 0;
 }
 
+/* 用途：CDC 发送：先入队，非阻塞 */
 int bsp_usb_send(const uint8_t *data, uint16_t len)
 {
     return tx_ring_push(&g_tx, data, len) ? 0 : -1;
 }
 
+/* 用途：把 CDC 发送队列推给主机 */
 void bsp_usb_poll(void)
 {
     /* 拔掉/还没枚举：清掉残留直接返回。这一步是 T5a"拔插 1 秒内自动重连"的关键，
@@ -186,6 +194,7 @@ static uint8_t   g_uart_rx_byte;
 
 static void console_feed(char c);
 
+/* 用途：串口收到字节：先解析文本命令，再喂协议 */
 void bsp_uart_on_rx(const uint8_t *data, uint32_t len)
 {
     static proto_parser_t parser;
@@ -202,6 +211,7 @@ void bsp_uart_on_rx(const uint8_t *data, uint32_t len)
     }
 }
 
+/* 用途：USART1 接收中断回调，重新武装接收 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART1) {
@@ -213,10 +223,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 /* ---- 串口文本命令：p<脉宽> 强行覆盖底座脉宽，p/p0 取消 ---- */
 static uint16_t g_manual_us;
 
+/* 用途：取手动脉宽覆盖值（串口 p 命令） */
 uint16_t bsp_manual_base_pulse(void) { return g_manual_us; }
 
 static bool g_zero_req;
 
+/* 用途：取一次“定零”请求（串口 z 命令） */
 bool bsp_zero_requested(void)
 {
     if (!g_zero_req) return false;
@@ -224,6 +236,7 @@ bool bsp_zero_requested(void)
     return true;
 }
 
+/* 用途：串口文本命令解析：p/z/b/v/k/c */
 static void console_feed(char c)
 {
     static char line[16];
@@ -289,6 +302,7 @@ static void console_feed(char c)
 }
 
 /* CubeMX 没在 .ioc 里开 USART1 中断，这里自己开，省得动 .ioc */
+/* 用途：USART1 中断入口，交给 HAL 处理 */
 void USART1_IRQHandler(void)
 {
     HAL_UART_IRQHandler(&huart1);
@@ -296,16 +310,19 @@ void USART1_IRQHandler(void)
 
 /* 和之前的可用版本保持一致：直接用 HAL 的阻塞发送，不自己轮询寄存器。
  * 一帧 23 字节在 115200 下约 2ms，20~40Hz 只占几个百分点的 CPU，够用且不会出怪问题。 */
+/* 用途：阻塞发送一个字节 */
 static void uart_putc_blocking(char c)
 {
     HAL_UART_Transmit(&huart1, (uint8_t *)&c, 1u, 10u);
 }
 
+/* 用途：阻塞发送一个字符串 */
 static void uart_puts_blocking(const char *s)
 {
     HAL_UART_Transmit(&huart1, (uint8_t *)s, (uint16_t)strlen(s), 50u);
 }
 
+/* 用途：把串口发送队列全部推出去 */
 static void uart_drain(void)
 {
     uint8_t  buf[32];
@@ -317,12 +334,14 @@ static void uart_drain(void)
 
 /* ------------------------------------------------------------- 链路层 */
 
+/* 用途：一帧同时入 USB 与串口两个队列 */
 void bsp_link_send(const uint8_t *data, uint16_t len)
 {
     (void)tx_ring_push(&g_tx, data, len);      /* USB CDC */
     (void)tx_ring_push(&g_utx, data, len);     /* USART1  */
 }
 
+/* 用途：主循环推进两条链路的发送 */
 void bsp_link_poll(void)
 {
     bsp_usb_poll();
@@ -331,6 +350,7 @@ void bsp_link_poll(void)
 
 /* ------------------------------------------------------------- 杂项 */
 
+/* 用途：板级初始化：时基、PWM、串口、I2C 探针 */
 void bsp_init(void)
 {
     tx_ring_init(&g_tx);
@@ -379,15 +399,18 @@ void bsp_init(void)
      * （HAL 的 SysTick 就是那个 1ms 时基，不额外占用 TIM3，也不在中断里做 I2C）。 */
 }
 
+/* 用途：毫秒时基（HAL_GetTick） */
 uint32_t bsp_millis(void) { return HAL_GetTick(); }
 
 
+/* 用途：按极性点亮/熄灭 LED */
 void bsp_led_set(bool on)
 {
     /* 蓝板 PC13 是低电平点亮 */
     HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, on ? GPIO_PIN_RESET : GPIO_PIN_SET);
 }
 
+/* 用途：读按键，按下返回 true */
 bool bsp_key_pressed(void)
 {
     return HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_12) == GPIO_PIN_RESET;
@@ -395,11 +418,13 @@ bool bsp_key_pressed(void)
 
 /* 调试打印直发（阻塞）。理由是：printf 只在开机和按键时出现，
  * 让它在任何状态下都能出字，比"省这点时间"重要得多。 */
+/* 用途：printf 重定向后的单字节输出 */
 void bsp_debug_putc(char c)
 {
     uart_putc_blocking(c);
 }
 
+/* 用途：阻塞式调试打印（走 USART1） */
 void bsp_debug_printf(const char *fmt, ...)
 {
     char    buf[128];
@@ -413,6 +438,7 @@ void bsp_debug_printf(const char *fmt, ...)
 }
 
 /* ---- USB 收到的字节，直接喂给协议解析器 ---- */
+/* 用途：USB 收到的数据交给文本命令与协议解析 */
 void bsp_usb_on_rx(const uint8_t *data, uint32_t len)
 {
     static proto_parser_t parser;

@@ -16,6 +16,7 @@ uint8_t  g_usb_buf[8192];
 uint32_t g_usb_len;
 uint32_t g_usb_drops;
 
+/* 用途：主机自测用：复位假板子的全部状态 */
 void stub_reset(void)
 {
     memset(g_pulses, 0, sizeof(g_pulses));
@@ -27,6 +28,7 @@ void stub_reset(void)
     memset(g_usb_buf, 0, sizeof(g_usb_buf));
 }
 
+/* 用途：主机自测用：推进 n 毫秒并驱动控制节拍 */
 void stub_run_ms(uint32_t n)
 {
     for (uint32_t i = 0; i < n; i++) {
@@ -35,16 +37,21 @@ void stub_run_ms(uint32_t n)
     }
 }
 
+/* 用途：主机自测桩函数 */
 void bsp_init(void) {}
+/* 用途：主机自测：返回可控的假时间 */
 uint32_t bsp_millis(void) { return g_ms; }
 
+/* 用途：主机自测：记录每路写入的脉宽 */
 void bsp_pwm_set_us(uint8_t joint, uint16_t us)
 {
     if (joint < 4u) g_pulses[joint] = us;
 }
 
+/* 用途：主机自测：假装 MPU 存在 */
 bool bsp_mpu_init(void) { return g_mpu_ok; }
 
+/* 用途：主机自测：返回设定的假俯仰角 */
 bool bsp_mpu_read_pitch(int16_t *pitch_dd)
 {
     if (!g_mpu_ok) return false;
@@ -52,6 +59,7 @@ bool bsp_mpu_read_pitch(int16_t *pitch_dd)
     return true;
 }
 
+/* 用途：主机自测：把发送数据收进缓冲供断言 */
 int bsp_usb_send(const uint8_t *data, uint16_t len)
 {
     if (g_usb_len + len > sizeof(g_usb_buf)) { g_usb_drops++; return -1; }
@@ -71,10 +79,14 @@ uint16_t bsp_manual_base_pulse(void) { return 0u; }
 
 void bsp_usb_poll(void) {}
 
+/* 用途：主机自测：忽略 LED */
 void bsp_led_set(bool on) { (void)on; }
+/* 用途：主机自测：恒返回 false */
 bool bsp_zero_requested(void) { return false; }
+/* 用途：主机自测：恒返回未按下 */
 bool bsp_key_pressed(void) { return false; }
 
+/* 用途：主机自测：调试打印走 printf */
 void bsp_debug_printf(const char *fmt, ...)
 {
     va_list ap;

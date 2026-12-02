@@ -78,6 +78,7 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 /* printf 重定向到 USART1。走 bsp_debug_putc()：和协议帧共用同一个发送队列，
  * 既不会阻塞控制节拍，也不会把状态帧切碎。 */
+/* 用途：printf 的底层输出，转到串口调试口 */
 int __io_putchar(int ch)
 {
     bsp_debug_putc((char)ch);
@@ -85,6 +86,7 @@ int __io_putchar(int ch)
 }
 
 /* T0 要求串口自检信息里写明复位原因 */
+/* 用途：把复位原因翻译成可读字符串 */
 static const char *reset_cause_str(void)
 {
     static char buf[48];
@@ -102,6 +104,7 @@ static const char *reset_cause_str(void)
     return buf;
 }
 
+/* 用途：按极性写 LED 引脚 */
 static void led_write(bool on)
 {
     GPIO_PinState s = LED_ACTIVE_LOW ? (on ? GPIO_PIN_RESET : GPIO_PIN_SET)
@@ -109,12 +112,14 @@ static void led_write(bool on)
     HAL_GPIO_WritePin(LED_PORT, LED_PIN, s);
 }
 
+/* 用途：读按键电平，按下返回 true */
 static bool key_down(void)
 {
     GPIO_PinState s = HAL_GPIO_ReadPin(KEY_PORT, KEY_PIN);
     return KEY_ACTIVE_LOW ? (s == GPIO_PIN_RESET) : (s == GPIO_PIN_SET);
 }
 
+/* 用途：上电自检：打印时钟、复位原因、引脚与传感器配置 */
 static void boot_selfcheck(void)
 {
     printf("\r\n=== robot_arm boot ===\r\n");
@@ -134,6 +139,7 @@ static void boot_selfcheck(void)
   * @brief  The application entry point.
   * @retval int
   */
+/* 用途：上电初始化 + 主循环：节拍、链路、按键、LED */
 int main(void)
 {
 
@@ -250,6 +256,7 @@ int main(void)
   * @brief System Clock Configuration
   * @retval None
   */
+/* 用途：配置 72MHz 系统时钟（HSE × PLL） */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
@@ -300,6 +307,7 @@ void SystemClock_Config(void)
   * @brief  This function is executed in case of error occurrence.
   * @retval None
   */
+/* 用途：错误死循环，出错时关中断停住 */
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -319,6 +327,7 @@ void Error_Handler(void)
   * @param  line: assert_param error line source number
   * @retval None
   */
+/* 用途：断言失败回调，交给 Error_Handler */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */

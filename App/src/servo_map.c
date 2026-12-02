@@ -1,5 +1,6 @@
 #include "servo_map.h"
 
+/* 用途：脉宽夹进 500~2500µs（第二道防线） */
 uint16_t servo_pulse_safe(uint16_t pulse_us)
 {
     if (pulse_us < SERVO_PULSE_MIN_US) return SERVO_PULSE_MIN_US;
@@ -7,6 +8,7 @@ uint16_t servo_pulse_safe(uint16_t pulse_us)
     return pulse_us;
 }
 
+/* 用途：角度 → 脉宽（线性映射 + 四舍五入） */
 uint16_t servo_pulse(const joint_cfg_t *cfg, int16_t angle_dd)
 {
     int32_t span_a = (int32_t)cfg->angle_max - (int32_t)cfg->angle_min;
@@ -25,6 +27,7 @@ uint16_t servo_pulse(const joint_cfg_t *cfg, int16_t angle_dd)
     return servo_pulse_safe((uint16_t)us);
 }
 
+/* 用途：脉宽 → 角度（反向换算，标定用） */
 int16_t servo_angle(const joint_cfg_t *cfg, uint16_t pulse_us)
 {
     int32_t span_p = (int32_t)cfg->pulse_max_us - (int32_t)cfg->pulse_min_us;
@@ -41,6 +44,7 @@ int16_t servo_angle(const joint_cfg_t *cfg, uint16_t pulse_us)
     return (int16_t)a;
 }
 
+/* 用途：角度夹进软限位，返回是否钳过 */
 bool servo_clamp(const joint_cfg_t *cfg, int16_t *angle_dd)
 {
     if (*angle_dd < cfg->angle_min) { *angle_dd = cfg->angle_min; return true; }

@@ -17,6 +17,7 @@
  */
 #include "interp.h"
 
+/* 用途：归一化曲线：阶跃 / 梯形 / S 曲线 */
 static float shape_F(float x, uint8_t shape)
 {
     if (x <= 0.0f) return 0.0f;
@@ -28,6 +29,7 @@ static float shape_F(float x, uint8_t shape)
     return 0.5f * x * x;
 }
 
+/* 用途：按比例取曲线值（0~1） */
 static float s_norm(float u, float d, uint8_t shape)
 {
     if (u <= 0.0f) return 0.0f;
@@ -38,8 +40,10 @@ static float s_norm(float u, float d, uint8_t shape)
     return 1.0f - inv * d * shape_F((1.0f - u) / d, shape);
 }
 
+/* 用途：插补是否还在进行 */
 bool interp_running(const interp_t *ip) { return ip->running; }
 
+/* 用途：立即冻结插补，锁定当前输出 */
 void interp_freeze(interp_t *ip, const int16_t now[])
 {
     for (uint8_t i = 0; i < JOINT_COUNT; i++) {
@@ -49,6 +53,7 @@ void interp_freeze(interp_t *ip, const int16_t now[])
     ip->running = false;
 }
 
+/* 用途：规划一次多轴插补：算总时长与各轴位移 */
 void interp_plan(interp_t *ip, const int16_t from[], const int16_t to[],
                  uint32_t want_ms, uint8_t shape)
 {
@@ -103,6 +108,7 @@ void interp_plan(interp_t *ip, const int16_t from[], const int16_t to[],
     ip->running = true;
 }
 
+/* 用途：推进一拍插补，输出四轴当前角度 */
 int interp_step(interp_t *ip, uint32_t dt_ms, int16_t out[])
 {
     if (!ip->running) {

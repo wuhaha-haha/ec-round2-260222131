@@ -60,6 +60,7 @@ static uint32_t s_last_tick_ms;
 static uint32_t s_last_mpu_ms;
 static bool     s_mpu_required;
 
+/* 用途：把四路当前脉宽/角度写进 TIM2 比较寄存器 */
 static void apply_pwm(void)
 {
     for (uint8_t i = 0; i < JOINT_COUNT; i++) {
@@ -71,6 +72,7 @@ static void apply_pwm(void)
     }
 }
 
+/* 用途：规划回零：底座回 0°，其余轴回各自 zero */
 static void start_homing(void)
 {
     for (uint8_t i = 0; i < JOINT_COUNT; i++) {
@@ -81,6 +83,7 @@ static void start_homing(void)
     s_state = CTRL_HOMING;
 }
 
+/* 用途：组装 0x10 状态帧的状态位 */
 static uint8_t build_status_bits(uint32_t now)
 {
     uint8_t st = 0;
@@ -99,6 +102,7 @@ static uint8_t build_status_bits(uint32_t now)
 
 /* ------------------------------------------------------------------ 底座定位 */
 
+/* 用途：底座时间推算：算误差、走一段、累加估算角 */
 static void base_tick(uint32_t dt_ms)
 {
     static uint32_t mv_ms;      /* 本次动作已驱动的时间 */
@@ -177,6 +181,7 @@ static void base_tick(uint32_t dt_ms)
 
 /* ------------------------------------------------------------------ 对外接口 */
 
+/* 用途：模式切换入口（手动/自动/回零/清故障） */
 void ctrl_cmd_mode(uint8_t m)
 {
     if (m == MODE_CLEAR) {
@@ -206,6 +211,7 @@ void ctrl_cmd_mode(uint8_t m)
     }
 }
 
+/* 用途：上电初始化：定零、探测 MPU、清状态 */
 void ctrl_init(void)
 {
     uint32_t now = bsp_millis();
@@ -254,6 +260,7 @@ void ctrl_init(void)
     start_homing();
 }
 
+/* 用途：收到目标：钳位后交给插补规划 */
 void ctrl_move_to(const int16_t q[4], uint16_t dur_ms, uint8_t profile)
 {
     if (s_state == CTRL_FAULT || s_estop) return;          /* 故障态只认显式复位 */
@@ -269,18 +276,21 @@ void ctrl_move_to(const int16_t q[4], uint16_t dur_ms, uint8_t profile)
     interp_plan(&s_ip, s_cmd, s_tgt, dur_ms, profile);
 }
 
+/* 用途：在线修改底座速度与启动补偿 */
 void ctrl_set_base_cal(int32_t deg_per_sec, int32_t start_ms)
 {
     if (deg_per_sec > 20) s_cal_speed = deg_per_sec;
     if (start_ms >= 0)    s_cal_start = start_ms;
 }
 
+/* 用途：读回当前底座标定值 */
 void ctrl_get_base_cal(int32_t *speed, int32_t *start_ms)
 {
     if (speed)    *speed    = s_cal_speed;
     if (start_ms) *start_ms = s_cal_start;
 }
 
+/* 用途：只动底座（串口 b 命令使用） */
 void ctrl_move_base(int16_t deg_dd)
 {
     int16_t q[JOINT_COUNT];
@@ -289,6 +299,7 @@ void ctrl_move_base(int16_t deg_dd)
     ctrl_move_to(q, 600u, INTERP_S_CURVE);
 }
 
+/* 用途：协议帧总入口，按类型分发处理 */
 void ctrl_on_frame(const proto_msg_t *msg)
 {
     uint32_t now = bsp_millis();
@@ -340,6 +351,7 @@ void ctrl_on_frame(const proto_msg_t *msg)
     }
 }
 
+/* 用途：1ms 主节拍：底座、MPU、插补、写舵机、上报 */
 void ctrl_tick_1ms(void)
 {
     uint32_t now = bsp_millis();
@@ -434,5 +446,7 @@ void ctrl_tick_1ms(void)
     }
 }
 
+/* 用途：查询当前状态机状态 */
 ctrl_state_t ctrl_state(void) { return s_state; }
+/* 用途：查询是否发生过软限位钳位 */
 bool ctrl_limit_hit(void)     { return s_limit_hit; }

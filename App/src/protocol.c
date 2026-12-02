@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+/* 用途：CRC8 校验（poly 0x07，init 0x00） */
 uint8_t crc8(const uint8_t *buf, uint32_t len)
 {
     uint8_t crc = 0x00u;                  /* poly 0x07, init 0x00, 不反射, 输出不异或 */
@@ -14,17 +15,20 @@ uint8_t crc8(const uint8_t *buf, uint32_t len)
     return crc;
 }
 
+/* 用途：按小端写入 int16 */
 static void put_i16(uint8_t *p, int16_t v)
 {
     p[0] = (uint8_t)((uint16_t)v & 0xFFu);
     p[1] = (uint8_t)(((uint16_t)v >> 8) & 0xFFu);
 }
 
+/* 用途：按小端读取 int16 */
 static int16_t get_i16(const uint8_t *p)
 {
     return (int16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
 }
 
+/* 用途：组一帧：头 + 类型 + 长度 + 载荷 + CRC */
 uint32_t proto_build(uint8_t *out, uint8_t type, const uint8_t *payload, uint8_t len)
 {
     out[0] = PROTO_HEAD;
@@ -35,6 +39,7 @@ uint32_t proto_build(uint8_t *out, uint8_t type, const uint8_t *payload, uint8_t
     return (uint32_t)3u + len + 1u;
 }
 
+/* 用途：组 0x10 状态帧（19 字节） */
 uint32_t proto_build_status(uint8_t *out, const int16_t q_act[4], const int16_t q_tgt[4],
                             int16_t pitch_dd, uint8_t status)
 {
@@ -46,6 +51,7 @@ uint32_t proto_build_status(uint8_t *out, const int16_t q_act[4], const int16_t 
     return proto_build(out, MSG_STATUS, p, (uint8_t)sizeof(p));
 }
 
+/* 用途：组 0x20 目标帧（11 字节） */
 uint32_t proto_build_target(uint8_t *out, const int16_t q[4], uint16_t dur_ms, uint8_t profile)
 {
     uint8_t p[11];
@@ -56,34 +62,40 @@ uint32_t proto_build_target(uint8_t *out, const int16_t q[4], uint16_t dur_ms, u
     return proto_build(out, MSG_TARGET, p, (uint8_t)sizeof(p));
 }
 
+/* 用途：组 0x24 版本帧 */
 uint32_t proto_build_version(uint8_t *out, uint8_t major, uint8_t minor)
 {
     uint8_t p[2] = { major, minor };
     return proto_build(out, MSG_VERSION, p, 2u);
 }
 
+/* 用途：组 0x23 心跳帧 */
 uint32_t proto_build_heartbeat(uint8_t *out, uint8_t seq)
 {
     return proto_build(out, MSG_HEARTBEAT, &seq, 1u);
 }
 
+/* 用途：组 0x21 模式帧 */
 uint32_t proto_build_mode(uint8_t *out, uint8_t mode)
 {
     return proto_build(out, MSG_MODE, &mode, 1u);
 }
 
+/* 用途：组 0x22 急停帧 */
 uint32_t proto_build_estop(uint8_t *out)
 {
     const uint8_t one = 1u;
     return proto_build(out, MSG_ESTOP, &one, 1u);
 }
 
+/* 用途：复位接收解析器状态 */
 void proto_parser_reset(proto_parser_t *p)
 {
     p->n    = 0;
     p->need = 0;
 }
 
+/* 用途：逐字节喂入，凑满一帧返回 true */
 bool proto_parser_feed(proto_parser_t *p, uint8_t byte, proto_msg_t *msg)
 {
     if (p->n == 0u) {
@@ -124,6 +136,7 @@ bool proto_parser_feed(proto_parser_t *p, uint8_t byte, proto_msg_t *msg)
     return false;
 }
 
+/* 用途：解析 0x20 载荷（四角度 + 时长 + 曲线） */
 bool proto_parse_target(const proto_msg_t *msg, int16_t q[4], uint16_t *dur_ms, uint8_t *profile)
 {
     if (msg->type != MSG_TARGET || msg->len != 11u) return false;
