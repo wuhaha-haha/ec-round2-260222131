@@ -67,6 +67,7 @@ powershell -ExecutionPolicy Bypass -File .\App\build_test.ps1
 | 标注过的开发板原理图（1.5） | [`App/docs/submit/3-主控板原理图（已标注）.pdf`](App/docs/submit/3-主控板原理图（已标注）.pdf) |
 | 状态机迁移图（T6） | [`App/docs/submit/状态机迁移图.png`](App/docs/submit/状态机迁移图.png) |
 | 系统框图 | [`App/docs/submit/系统框图.png`](App/docs/submit/系统框图.png) |
+| 函数速查表（85 个函数） | [`App/docs/函数速查表.md`](App/docs/函数速查表.md) |
 
 ## 五、演示视频
 
